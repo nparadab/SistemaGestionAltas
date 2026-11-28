@@ -33,5 +33,6 @@ coverage/
 .nyc_output/
 frontend/dist/
 tests/selenium-results/
+tests/recovery-results/
 tests/test_results.json
 tests/load_results.json

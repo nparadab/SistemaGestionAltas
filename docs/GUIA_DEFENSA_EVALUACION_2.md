@@ -3,15 +3,15 @@
 Asignatura: ISY1102 — Seguridad y Calidad en el Desarrollo de Software<br>
 Caso académico: Sistema de Gestión Atlas, CreaLab SpA
 
-> **Alcance y honestidad de la evidencia:** la guía se contrastó con el ERS Atlas v1.1 (13/04/2026). Se ejecutaron las pruebas unitarias, integración PostgreSQL, Selenium IDE y carga sostenida en este equipo. Los resultados pasan (unitarias 5/5, API 16/16, Selenium 2/2; carga 200 VU/300 s, P95 80,82 ms y 0 errores). Esto acredita esos casos en este entorno, no cobertura total del ERS, cumplimiento legal ni disponibilidad de producción.
+> **Alcance y honestidad de la evidencia:** la guía se contrastó con el ERS Atlas v1.1 (13/04/2026). Se ejecutaron las pruebas unitarias, integración PostgreSQL, Selenium IDE, carga sostenida y un simulacro de restauración en este equipo. Los resultados pasan (unitarias 12/12, API 16/16, Selenium 2/2; carga 200 VU/300 s, P95 69,62 ms y 0 errores; simulacro RPO 0,375 s/RTO 1,017 s). Selenium se ejecutó en Chrome visible y guardó capturas PNG. El simulacro usó clave efímera y no incluyó archivos privados; no acredita cobertura total del ERS, cumplimiento legal ni objetivos de producción.
 
 ## 1. Relación con los criterios de evaluación
 
 | Criterio de la pauta | Qué debe explicarse | Evidencia actual | Límite que debe reconocerse |
 |---|---|---|---|
 | Calidad, seguridad y cumplimiento legal | La calidad permite verificar necesidades; la seguridad protege confidencialidad, integridad y disponibilidad; el cumplimiento requiere controles técnicos, organizativos y jurídicos aplicables al tratamiento concreto. | API con autenticación, autorización, tenant, validaciones, archivos privados, auditoría encadenada y respaldos cifrados. | ISO/IEC 25010 organiza calidad e ISO/IEC 27001 es un estándar de gestión; no se certifica el proyecto. El código no sustituye evaluación legal, consentimiento/base jurídica, gestión de incidentes ni controles de operación. |
-| Tipos de pruebas y propósito | Distinguir unidad, integración, sistema, aceptación, funcionales/no funcionales, SAST y pruebas dinámicas. | Reglas de dominio y cifrado con `node:test`; API contra PostgreSQL; flujos React con Selenium IDE; perfil de rendimiento automatizado; SonarQube opcional. | Selenium, suite HTTP y Sonar no equivalen a aceptación de usuarios, pentest o DAST exhaustivo. La aceptación del docente/usuarios y el análisis SAST real requieren ejecución/evidencia independiente. |
-| Pruebas no funcionales, propósito y contexto | Asociar cada atributo con su riesgo, contexto, método y criterio medible. | Prueba de humo de 200 solicitudes simultáneas; perfil ejecutado de 200 VU por 5 min; Selenium Chrome; reglas de seguridad y cifrado de respaldos. | El perfil local tuvo P95 80,82 ms y cero errores; no acredita uptime mensual ni reemplaza evaluación WCAG/usuarios. |
+| Tipos de pruebas y propósito | Distinguir unidad, integración, sistema, aceptación, funcionales/no funcionales, SAST y pruebas dinámicas. | Reglas de dominio y cifrado con `node:test`; API contra PostgreSQL; flujos React con Selenium IDE; perfil de rendimiento automatizado; análisis SonarCloud del PR #2. | Selenium, suite HTTP y Sonar no equivalen a aceptación de usuarios, pentest o DAST exhaustivo. La aceptación del docente/usuarios y una revisión dinámica autorizada siguen pendientes. |
+| Pruebas no funcionales, propósito y contexto | Asociar cada atributo con su riesgo, contexto, método y criterio medible. | Prueba de humo de 200 solicitudes simultáneas; perfil ejecutado de 200 VU por 5 min; Selenium Chrome; reglas de seguridad y cifrado de respaldos. | El perfil local tuvo P95 69,62 ms y cero errores; no acredita uptime mensual ni reemplaza evaluación WCAG/usuarios. |
 | Elementos del plan y vínculo con requisitos/normas | Alcance, entorno, datos, estrategia, casos, criterios de entrada/salida, evidencias, riesgos y trazabilidad. | Matriz requisito → implementación → casos → estado, PostgreSQL aislado por esquema y reportes locales de unitarias, API, Selenium y carga. | La ejecución local no es un resultado de CI ni reemplaza la aceptación formal; registrar y entregar los reportes junto con la evaluación. |
 | Cobertura, pertinencia y coherencia | Explicar qué requisitos tienen evidencia, si el método es apropiado y qué brechas quedan frente a estándares y obligaciones. | Análisis en secciones 3–4 y casos CP/UI/load de esta guía. | 16/16 API y otras suites aprobadas no equivalen a cobertura total del ERS, cobertura de código ni cumplimiento legal. |
 
@@ -43,9 +43,9 @@ Verificar requisitos funcionales de autenticación, empresas, roles, clientes, c
 - **Aislamiento:** `npm test` requiere `TEST_DATABASE_URL` o `DATABASE_URL`, crea un esquema PostgreSQL aleatorio, carga fixture, y elimina solo ese esquema al terminar. Nunca cambia `data.json`.
 - **Navegador:** `npm run test:ui` compila React, prepara un esquema PostgreSQL temporal y reproduce `tests/atlas-ui.side` en Chrome headless.
 - **Evidencia:** cada caso API registra identificador, requisito, resultado, HTTP, latencia y detalle en `tests/test_results.json`.
-- **Evidencia UI:** Selenium IDE Runner genera reporte JSON y capturas si hay fallos en `tests/selenium-results/`; esta carpeta es local/temporal y está excluida de Git. La suite Selenium contiene dos escenarios; no se suma a los 16 casos API.
+- **Evidencia UI:** Selenium IDE Runner genera reporte JSON y capturas de estados aprobados en `tests/selenium-results/evidence-<fecha>/`, además de capturas de fallos; esta carpeta es local/temporal y está excluida de Git. La suite Selenium contiene dos escenarios; no se suma a los 16 casos API.
 - **Aprobación:** pasa solo cuando la respuesta y el efecto observable satisfacen lo indicado en la matriz. Cualquier fallo hace que el comando termine con código distinto de cero.
-- **Umbrales:** perfil acordado para NFR-PERF-3: 200 VU, 5 min, P95 `<300 ms` y cero errores. Resultado local: 80,82 ms/0 errores. No es SLA ni predice producción.
+- **Umbrales:** perfil acordado para NFR-PERF-3: 200 VU, 5 min, P95 `<300 ms` y cero errores. Resultado local: 69,62 ms/0 errores. No es SLA ni predice producción.
 
 ### Matriz automatizada
 
@@ -98,12 +98,12 @@ Estados: **Implementado y probado** identifica una función respaldada por una p
 | NFR-SEG-4 | Implementado y probado: autenticación, rol y `company_id` validados en rutas; CP-06/10/12. | La suite no prueba negativamente cada endpoint de mutación. |
 | NFR-SEG-5 | Parcial: SQL parametrizado, CSP, límite de payload, validación de entradas/firmas y rate limits. CP-05/12. | Sin pentest/DAST, CSRF no aplica a Bearer token; analizar XSS/headers en despliegue y antivirus. |
 | NFR-SEG-6 | Implementado técnicamente: auditoría append-only y encadenada; CP-16. | No hay centralización externa, retención configurada ni pruebas de recuperación de cadena ante corrupción. |
-| NFR-SEG-7 | Implementados scripts de backup/restore cifrados; política acordada: diario, 30 días, RPO 24 h/RTO 4 h. | No afirmar RPO/RTO hasta ejecutar y cronometrar el ensayo en infraestructura destino. |
+| NFR-SEG-7 | Scripts de backup/restore cifrados; simulacro local CP-DR-01 aprobado con RPO 0,375 s y RTO 1,017 s frente a objetivos de prueba de 24 h/4 h. | Se usó clave efímera y base temporal local; no valida la clave operativa, respaldo diario, archivos privados ni objetivo en producción. Repetir con clave válida y destino representativo. |
 | NFR-SEG-8 | No demostrable mediante código/pruebas. | Requiere evaluación jurídica y operacional de finalidad, base, derechos, retención y respuesta a incidentes. |
 | NFR-SEG-9 | Implementado: JWT 15 min, issuer/audience, algoritmo fijo, JTI y revocación. CP-02/15. | No hay refresh token; disponibilidad/retención de DB define revocación. |
-| NFR-PERF-1 | Medido mediante el perfil de carga sostenida con objetivo P95 <300 ms. | El reporte de esta ejecución obtuvo P95=80,82 ms en el entorno local; no es un SLA ni predice producción. |
+| NFR-PERF-1 | Medido mediante el perfil de carga sostenida con objetivo P95 <300 ms. | El reporte de esta ejecución obtuvo P95=69,62 ms en el entorno local; no es un SLA ni predice producción. |
 | NFR-PERF-2 | Parcial/no medido. | Definir y medir carga inicial/red móvil y su umbral; el perfil de 200 VU no prueba ese criterio. |
-| NFR-PERF-3 | Implementado y medido: 200 VU durante 300 s, mezcla de GET/PUT, P95 80,82 ms y cero errores. | Resultado de este equipo; repetir en infraestructura de aceptación para comparar entorno. |
+| NFR-PERF-3 | Implementado y medido: 200 VU durante 300 s, mezcla de GET/PUT, P95 69,62 ms y cero errores. | Resultado de este equipo; repetir en infraestructura de aceptación para comparar entorno. |
 | NFR-USAB-1 | Parcial: navegación responsive, idioma, etiquetas y alto contraste en Selenium. | No es auditoría WCAG ni sustituye teclado, lector de pantalla y cinco personas usuarias. |
 | NFR-USAB-2 | Implementado y probado: flujo UI de creación de empresa y primer Administrador; Selenium side. | Complementar con prueba de comprensión/usabilidad de usuarios. |
 | NFR-USAB-3 | Parcial: mensajes de validación visibles y confirmaciones de UI. | Falta validar comprensión con usuarios y mejorar ayuda contextual según feedback. |
@@ -126,16 +126,17 @@ El ERS requiere React y PostgreSQL; el proyecto ahora utiliza React/Vite, Expres
 
 | Atributo | Riesgo/contexto | Método pertinente | Estado |
 |---|---|---|---|
-| Rendimiento | Lecturas/escrituras lentas afectan tareas cotidianas y actividad simultánea. | CP-14 verifica 200 lecturas simultáneas sin errores; `npm run test:load` ejercita 200 VU por 300 s, mezcla de lecturas y actualizaciones, P95 <300 ms y cero errores. | El smoke CP-14 es una ráfaga, no el criterio de aceptación de latencia. El perfil sostenido sí cumplió en esta sesión (P95=80,82 ms); debe repetirse en infraestructura de aceptación. |
-| Capacidad/concurrencia | Ráfagas de usuarios pueden degradar el servicio. | Carga sostenida con datos de prueba, duración, mezcla, percentiles y error máximo configurados; guardar reporte. | Umbral y perfil aprobados; hace falta resultado real y repetirlo en hardware acordado. |
-| Seguridad | Acceso indebido a datos de clientes/contratos/documentos. | Casos negativos de JWT, RBAC y tenant; SQL parametrizado, CSP, revisión de dependencias, SAST/DAST autorizados. | Integración DB pasó; Sonar, revisión manual, pentest/DAST autorizado y TLS de despliegue siguen pendientes. |
+| Rendimiento | Lecturas/escrituras lentas afectan tareas cotidianas y actividad simultánea. | CP-14 verifica 200 lecturas simultáneas sin errores; `npm run test:load` ejercita 200 VU por 300 s, mezcla de lecturas y actualizaciones, P95 <300 ms y cero errores. | El smoke CP-14 es una ráfaga, no el criterio de aceptación de latencia. El perfil sostenido sí cumplió en esta sesión (P95=69,62 ms); debe repetirse en infraestructura de aceptación. |
+| Capacidad/concurrencia | Ráfagas de usuarios pueden degradar el servicio. | Carga sostenida con datos de prueba, duración, mezcla, percentiles y error máximo configurados; guardar reporte. | El perfil local de 200 VU/300 s pasó con 58.620 solicitudes, cero errores y P95 69,62 ms; repetir en hardware acordado. |
+| Seguridad | Acceso indebido a datos de clientes/contratos/documentos. | Casos negativos de JWT, RBAC y tenant; SQL parametrizado, CSP, revisión de dependencias y SAST. | SonarCloud PR #2 pasó el Quality Gate; revisión manual, pentest/DAST autorizado y TLS de despliegue siguen pendientes. |
+| Recuperación (RTO/RPO) | Una pérdida o caída puede interrumpir servicio y perder cambios recientes. | CP-DR-01 crea una base temporal, restaura PostgreSQL cifrado, levanta la API y verifica `/api/health` y recuentos de datos. | Simulacro local: RPO 0,375 s y RTO 1,017 s; pasó los umbrales de prueba 24 h/4 h. Se usó clave efímera; no incluye archivos privados ni prueba programación diaria o producción. |
 | Usabilidad/accesibilidad | Usuarios pueden tener distintas capacidades visuales/motoras. | Selenium IDE en Chrome; completar teclado, ratios WCAG, lector de pantalla y sesiones con cinco usuarios adultos mayores. | Selenium automatiza el flujo, pero no es auditoría WCAG ni evaluación de usuarios. |
-| Fiabilidad/recuperación | Caída o corrupción de DB/documentos puede interrumpir servicio o causar pérdida. | Respaldo cifrado/restauración cronometrada; prueba de operación/migración; monitorización del SLO. | Scripts y política están implementados/documentados; ensayo y uptime mensual no demostrados. |
+| Fiabilidad/recuperación | Caída o corrupción de DB/documentos puede interrumpir servicio o causar pérdida. | Respaldo cifrado/restauración cronometrada; prueba de operación/migración; monitorización del SLO. | Recuperación de DB/API probada localmente; archivos privados, clave operativa, programación del respaldo y uptime mensual aún no demostrados. |
 | Compatibilidad | Navegadores/dispositivos pueden renderizar la SPA distinto. | Matriz de últimas dos versiones de Chrome, Firefox, Safari y Edge; viewports desktop/tablet/móvil. | Chrome Selenium configurado; los demás navegadores/viewport necesitan ejecuciones y evidencia. |
 
 ## 4. Análisis de cobertura, pertinencia y coherencia
 
-**Cobertura ejecutada:** 16 casos de integración cubren health, autenticación, empresa, roles, clientes, contratos, archivos, auditoría, aislamiento de tenant y smoke de concurrencia; 16/16 pasan tras corregir fechas, y el perfil sostenido de 200 usuarios por cinco minutos registró 58.788 solicitudes, cero errores y P95=80,82 ms. Los dos escenarios Selenium IDE también pasan. Son resultados de este equipo/entorno, no cobertura total del ERS ni garantía de producción.
+**Cobertura ejecutada:** 12 pruebas unitarias, 16 casos de integración y dos escenarios Selenium IDE aprobaron. Los casos API cubren health, autenticación, empresa, roles, clientes, contratos, archivos, auditoría, aislamiento de tenant y smoke de concurrencia. El perfil sostenido de 200 usuarios por cinco minutos registró 58.620 solicitudes, cero errores y P95=69,62 ms. El simulacro CP-DR-01 restauró PostgreSQL en una base efímera y levantó la API; usó clave efímera y no incluyó archivos privados. La suite visible guarda capturas de Admin, Editor, login inválido y registro exitoso. Son resultados de este equipo/entorno, no cobertura total del ERS ni garantía de producción.
 
 **Pertinencia:** pruebas unitarias son adecuadas para reglas puras; HTTP contra Express + PostgreSQL es adecuado para middleware, SQL y persistencia; Selenium verifica sistema/UI; el perfil sostenido mide rendimiento en un entorno concreto. Datos por esquema aíslan la prueba. Ninguna de estas por sí sola demuestra producción.
 
@@ -156,7 +157,7 @@ Estas mejoras se proponen para una futura revisión aprobada; no se atribuyen al
 **Brechas prioritarias antes de una conclusión más fuerte:**
 
 1. Repetir integración, Selenium y perfil de carga en CI/infraestructura objetivo, conservar reportes y comprobar que el umbral siga cumpliéndose.
-2. Ejecutar SonarQube con servidor/token configurados y obtener un Quality Gate real; complementar con revisión de seguridad autorizada.
+2. Conservar el Quality Gate SonarCloud exitoso del PR #2; complementar con revisión de seguridad manual y pruebas dinámicas autorizadas.
 3. Ensayar backup y restauración en destino, medir RPO/RTO, configurar TLS/monitorización y cifrado de volúmenes/documentos.
 4. Completar pruebas WCAG, teclado/lector de pantalla, cinco usuarios representativos y compatibilidad en navegadores/viewports indicados por el ERS.
 5. Acordar cómo medir NFR-PERF-2 y el flujo de correo/invitaciones, y verificar el umbral 30 días de vencimiento con el dueño del requisito.
@@ -189,7 +190,15 @@ Para correr ambas suites:
 npm run test:all
 ```
 
-La automatización Selenium se incluye en GitHub Actions y deja reportes JSON/capturas de fallo en `tests/selenium-results/`; `latest-status.json` indica explícitamente si la ejecución actual se completó, falló o quedó bloqueada durante la preparación.
+La ejecución predeterminada usa Chrome headless y también se incluye en GitHub Actions. Para demostrar visualmente los flujos en una sesión local de PowerShell, sin cambiar el comportamiento de CI:
+
+```powershell
+$env:SELENIUM_HEADLESS = "false"
+npm run test:ui
+Remove-Item Env:SELENIUM_HEADLESS
+```
+
+La suite crea su propio esquema temporal PostgreSQL y no usa los registros de la aplicación activa. Cada ejecución deja un reporte JSON en `tests/selenium-results/`; `latest-status.json` indica el resultado, el modo de Chrome y la carpeta de capturas. Los comandos de evidencia guardan capturas de estados aprobados en `tests/selenium-results/evidence-<fecha>/`, además de capturas de fallos. Guarda el JSON y las PNG correspondientes como evidencia.
 
 ### Análisis estático real (opcional hasta configurar servidor)
 
