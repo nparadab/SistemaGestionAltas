@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_DB: atlas
           POSTGRES_USER: atlas_admin
-          POSTGRES_PASSWORD: atlas_local_only
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -27,7 +27,7 @@ jobs:
     env:
       SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      DATABASE_URL: postgres://atlas_admin:atlas_local_only@127.0.0.1:5432/atlas
+      DATABASE_URL: postgres://atlas_admin@127.0.0.1:5432/atlas
 
     steps:
       - name: Checkout Source Code (Git SCM History)
@@ -42,7 +42,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Execute unit and PostgreSQL integration tests
         run: npm test

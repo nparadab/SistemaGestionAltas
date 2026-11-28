@@ -52,8 +52,8 @@ app.use(cors({
         return callback(apiError(403, 'Origen no permitido por política CORS'));
     }
 }));
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use('/api', rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: Number.parseInt(process.env.API_RATE_LIMIT_MAX || '600', 10),
@@ -70,7 +70,7 @@ app.use('/api/auth/login', rateLimit({
 
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024, files: 1 }
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 }
 });
 
 function apiError(status, message) {
@@ -95,8 +95,21 @@ function requireObjectBody(req, res, next) {
 }
 
 function validEmail(value) {
-    return typeof value === 'string' && value.length <= 254 &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    if (typeof value !== 'string' || value.length > 254) return false;
+    const email = value.trim();
+    const separator = email.indexOf('@');
+    if (separator <= 0 || separator !== email.lastIndexOf('@') || separator === email.length - 1) return false;
+
+    const local = email.slice(0, separator);
+    const domain = email.slice(separator + 1);
+    if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (/\s/.test(local) || domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false;
+
+    const labels = domain.split('.');
+    return labels.length >= 2 && labels.every(label =>
+        label.length <= 63 &&
+        /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
+    );
 }
 
 function validPassword(value) {
@@ -234,7 +247,7 @@ function handleUpload(req, res, next) {
     upload.single('documento')(req, res, error => {
         if (!error) return next();
         if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-            return res.status(413).json({ error: 'El archivo supera el límite de 10 MB' });
+            return res.status(413).json({ error: 'El archivo supera el límite de 5 MB' });
         }
         return res.status(400).json({ error: 'No se pudo procesar el archivo' });
     });

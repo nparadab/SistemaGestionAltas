@@ -137,6 +137,16 @@ async function runTests() {
                 body: 'null'
             });
             expectStatus(invalidShape, 400);
+            const invalidEmail = await request('/api/auth/register', {
+                method: 'POST',
+                body: {
+                    username: 'correo_invalido',
+                    email: 'name..part@example.test',
+                    password: 'StrongPass!234',
+                    company: validCompany('Correo inválido')
+                }
+            });
+            expectStatus(invalidEmail, 400);
             const duplicate = await request('/api/auth/register', {
                 method: 'POST',
                 body: {
@@ -157,7 +167,13 @@ async function runTests() {
                 }
             });
             expectStatus(weak, 400);
-            return { http_status: weak.status, details: 'Unicidad global y complejidad mínima verificadas.' };
+            const oversizedBody = await request('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: `{"comment":"${'x'.repeat(101 * 1024)}"}`
+            });
+            expectStatus(oversizedBody, 413);
+            return { http_status: weak.status, details: 'Unicidad global, correo malformado, cuerpo excesivo y complejidad mínima verificados.' };
         });
 
         await testCase('CP-05', 'RF-1.1', 'Credenciales inválidas no autentican', async () => {
@@ -303,6 +319,12 @@ async function runTests() {
                 token: adminToken, method: 'POST', body: uploadForm('evil.pdf', 'not a pdf')
             });
             expectStatus(invalid, 400);
+            const oversized = await request(`/api/contratos/${createdContractId}/documentos`, {
+                token: adminToken,
+                method: 'POST',
+                body: uploadForm('large.pdf', new Uint8Array(5 * 1024 * 1024 + 1))
+            });
+            expectStatus(oversized, 413);
             const valid = await request(`/api/contratos/${createdContractId}/documentos`, {
                 token: adminToken, method: 'POST', body: uploadForm('contrato.pdf', '%PDF-1.7\nAtlas test\n%%EOF')
             });
@@ -314,7 +336,7 @@ async function runTests() {
             expectStatus(unauth, 401);
             const staticPath = await request('/uploads/contrato.pdf');
             expectStatus(staticPath, 404);
-            return { http_status: document.status, details: 'Se valida firma PDF; el documento no está servido como archivo estático y exige token.' };
+            return { http_status: document.status, details: 'Firma PDF, límite de 5 MB, descarga privada y autorización por token verificadas.' };
         });
 
         await testCase('CP-13', 'RF-5.5 / RF-6.1', 'Enlace compartido de solo lectura vence y puede revocarse', async () => {

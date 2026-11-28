@@ -8,7 +8,7 @@ async function request(path, { token, ...options } = {}) {
   const headers = new Headers(options.headers || {});
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(apiUrl(path), { ...options, headers });
   if (response.status === 204) return null;
   const contentType = response.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await response.json() : await response.text();
@@ -25,6 +25,17 @@ function errorText(error) {
   return error instanceof Error ? error.message : 'Ocurrió un error inesperado';
 }
 
+function apiUrl(path) {
+  if (typeof path !== 'string' || !path.startsWith('/api/')) {
+    throw new Error('Ruta API no permitida');
+  }
+  const url = new URL(path, window.location.origin);
+  if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) {
+    throw new Error('Ruta API no permitida');
+  }
+  return url;
+}
+
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('atlas_token') || '');
   const [user, setUser] = useState(() => {
@@ -34,7 +45,7 @@ export default function App() {
   const [pendingLogin, setPendingLogin] = useState(null);
   const [alert, setAlert] = useState('');
   const [activeTab, setActiveTab] = useState('clients');
-  const [highContrast, setHighContrast] = useState(localStorage.getItem('atlas_high_contrast') === 'true');
+  const [highContrast, setHighContrast] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [clients, setClients] = useState([]);
@@ -98,7 +109,6 @@ export default function App() {
   useEffect(() => {
     document.body.classList.toggle('high-contrast', highContrast);
     document.body.setAttribute('data-high-contrast', String(highContrast));
-    localStorage.setItem('atlas_high_contrast', String(highContrast));
   }, [highContrast]);
 
   useEffect(() => {
@@ -107,7 +117,7 @@ export default function App() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      loadClients(1, clientSearch).catch(error => setAlert(errorText(error)));
+      void loadClients(1, clientSearch).catch(error => setAlert(errorText(error)));
     }, 250);
     return () => window.clearTimeout(timer);
   }, [clientSearch, loadClients]);
@@ -281,7 +291,7 @@ export default function App() {
 
   const downloadDocument = async contractId => {
     try {
-      const response = await fetch(`/api/contratos/${contractId}/documento`, {
+      const response = await fetch(apiUrl(`/api/contratos/${contractId}/documento`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!response.ok) {
@@ -377,7 +387,7 @@ export default function App() {
                 <option value="">Selecciona una empresa</option>
                 {companies.map(company => <option key={company.id} value={company.id}>{company.name} — {company.role}</option>)}
               </select>
-              <button className="primary" disabled={busy}>Continuar</button>
+              <button className="primary" type="submit" disabled={busy}>Continuar</button>
             </form>
           )}
           {!pendingLogin && (
@@ -389,7 +399,7 @@ export default function App() {
               <button className="primary" type="submit" disabled={busy}>Ingresar</button>
             </form>
           )}
-          <button id="btn-toggle-register" className="link-button" onClick={() => { setRegisterOpen(!registerOpen); setAlert(''); }}>
+          <button id="btn-toggle-register" className="link-button" type="button" onClick={() => { setRegisterOpen(!registerOpen); setAlert(''); }}>
             {registerOpen ? 'Ya tengo una cuenta' : 'Crear empresa y cuenta administradora'}
           </button>
           {registerOpen && (
@@ -418,7 +428,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><span className="brand-mark">A</span><div><h1>Sistema Atlas</h1><p>Gestión empresarial</p></div></div>
         <div className="account-controls">
-          <button className="secondary" id="btn-toggle-contrast" onClick={() => setHighContrast(value => !value)} aria-pressed={highContrast}>
+          <button className="secondary" id="btn-toggle-contrast" type="button" onClick={() => setHighContrast(value => !value)} aria-pressed={highContrast}>
             {highContrast ? 'Contraste normal' : 'Alto contraste'}
           </button>
           {companies.length > 1 && <label className="company-select">Empresa
@@ -427,12 +437,12 @@ export default function App() {
             </select>
           </label>}
           <span id="user-display">{user.username}</span><span id="badge-role" className="role">{user.role}</span>
-          <button id="btn-logout" className="secondary" onClick={logout}>Cerrar sesión</button>
+          <button id="btn-logout" className="secondary" type="button" onClick={logout}>Cerrar sesión</button>
         </div>
       </header>
       <main id="app-section" className="content">
         <div className="welcome"><div><p className="eyebrow">{user.company_name}</p><h2>Panel de gestión</h2></div>
-          {isAdmin && <button className="secondary" onClick={() => setCompanyFormOpen(value => !value)}>+ Nueva empresa</button>}
+          {isAdmin && <button className="secondary" type="button" onClick={() => setCompanyFormOpen(value => !value)}>+ Nueva empresa</button>}
         </div>
         {companyFormOpen && <form className="inline-form" onSubmit={submitCompany}>
           <h3>Crear empresa vinculada a tu cuenta</h3>
@@ -440,11 +450,11 @@ export default function App() {
           <label>Dirección<input name="address" required maxLength="240" /></label>
           <label>Teléfono<input name="phone" required maxLength="32" /></label>
           <label>Correo<input name="email" required type="email" maxLength="254" /></label>
-          <button className="primary" disabled={busy}>Crear empresa</button>
+          <button className="primary" type="submit" disabled={busy}>Crear empresa</button>
         </form>}
-        {alert && <div className="alert" role="status"><span>{alert}</span><button aria-label="Cerrar mensaje" onClick={() => setAlert('')}>×</button></div>}
+        {alert && <div className="alert" role="status"><span>{alert}</span><button type="button" aria-label="Cerrar mensaje" onClick={() => setAlert('')}>×</button></div>}
         <nav className="tabs" role="tablist" aria-label="Secciones del sistema">
-          {visibleTabs.map(tab => <button key={tab.id} role="tab" aria-selected={activeTab === tab.id}
+          {visibleTabs.map(tab => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id}
             className={activeTab === tab.id ? 'tab active' : 'tab'} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}
         </nav>
 
@@ -452,7 +462,7 @@ export default function App() {
           <div className="panel-heading"><div><h2>Clientes</h2><p>Busca, administra y revisa clientes de la empresa activa.</p></div>
             <div className="toolbar"><label htmlFor="client-search">Buscar cliente</label>
               <input id="client-search" value={clientSearch} onChange={event => setClientSearch(event.target.value)} placeholder="Nombre, RUT o correo" />
-              <button id="btn-new-client" className="primary" disabled={!isAdmin} onClick={() => setClientForm({ ...emptyClient })}>Nuevo cliente</button>
+              <button id="btn-new-client" className="primary" type="button" disabled={!isAdmin} onClick={() => setClientForm({ ...emptyClient })}>Nuevo cliente</button>
             </div>
           </div>
           {clientForm && <form className="form-grid" onSubmit={saveClient}>
@@ -463,27 +473,27 @@ export default function App() {
             <label>Dirección<input name="direccion" maxLength="240" defaultValue={clientForm.direccion} /></label>
             <label>Teléfono<input name="telefono" maxLength="32" defaultValue={clientForm.telefono} /></label>
             <label>Correo de contacto<input name="email" type="email" maxLength="254" defaultValue={clientForm.email} /></label>
-            <div className="form-actions"><button className="primary" disabled={busy}>Guardar</button><button type="button" className="secondary" onClick={() => setClientForm(null)}>Cancelar</button></div>
+            <div className="form-actions"><button className="primary" type="submit" disabled={busy}>Guardar</button><button type="button" className="secondary" onClick={() => setClientForm(null)}>Cancelar</button></div>
           </form>}
           <div className="table-wrap"><table id="table-clients"><thead><tr><th>RUT</th><th>Cliente</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-clients">{clients.map(client => <tr key={client.id}><td>{client.rut}</td><td><strong>{client.name}</strong><small>{client.description}</small></td>
               <td>{client.email || '—'}<small>{client.phone}</small></td><td>{client.active ? 'Activo' : 'Inactivo'}</td>
-              <td className="row-actions"><button className="secondary" onClick={() => { setContractClientFilter(String(client.id)); setActiveTab('contracts'); }}>Contratos</button>
-                {isAdmin && <><button className="secondary" onClick={() => setClientForm({ id: client.id, rut: client.rut, nombre: client.name, descripcion: client.description, direccion: client.address, telefono: client.phone, email: client.email })}>Editar</button>
-                  <button className="danger" onClick={() => deleteClient({ ...client, nombre: client.name })}>Desactivar</button></>}</td></tr>)}
+              <td className="row-actions"><button className="secondary" type="button" onClick={() => { setContractClientFilter(String(client.id)); setActiveTab('contracts'); }}>Contratos</button>
+                {isAdmin && <><button className="secondary" type="button" onClick={() => setClientForm({ id: client.id, rut: client.rut, nombre: client.name, descripcion: client.description, direccion: client.address, telefono: client.phone, email: client.email })}>Editar</button>
+                  <button className="danger" type="button" onClick={() => deleteClient({ ...client, nombre: client.name })}>Desactivar</button></>}</td></tr>)}
               {!clients.length && <tr><td colSpan="5">No hay clientes para mostrar.</td></tr>}</tbody>
           </table></div>
           <div className="pagination"><span>{clientTotal} cliente(s)</span><div>
-            <button className="secondary" disabled={clientPage <= 1} onClick={() => loadClients(clientPage - 1, clientSearch)}>Anterior</button>
+            <button className="secondary" type="button" disabled={clientPage <= 1} onClick={() => loadClients(clientPage - 1, clientSearch)}>Anterior</button>
             <span>Página {clientPage} de {Math.max(1, Math.ceil(clientTotal / 10))}</span>
-            <button className="secondary" disabled={clientPage >= Math.ceil(clientTotal / 10)} onClick={() => loadClients(clientPage + 1, clientSearch)}>Siguiente</button>
+            <button className="secondary" type="button" disabled={clientPage >= Math.ceil(clientTotal / 10)} onClick={() => loadClients(clientPage + 1, clientSearch)}>Siguiente</button>
           </div></div>
         </section>}
 
         {activeTab === 'contracts' && <section className="panel" role="tabpanel">
           <div className="panel-heading"><div><h2>Contratos y documentos</h2><p>Los enlaces compartidos son de solo lectura, revocables y vencen en 24 horas.</p>
-            {contractClientFilter && <p>Filtrado por cliente seleccionado. <button className="link-button" onClick={() => setContractClientFilter('')}>Mostrar todos</button></p>}</div>
-            <button id="btn-new-contract" className="primary" disabled={!isAdmin} onClick={() => setContractForm({ ...emptyContract })}>Nuevo contrato</button>
+            {contractClientFilter && <p>Filtrado por cliente seleccionado. <button className="link-button" type="button" onClick={() => setContractClientFilter('')}>Mostrar todos</button></p>}</div>
+            <button id="btn-new-contract" className="primary" type="button" disabled={!isAdmin} onClick={() => setContractForm({ ...emptyContract })}>Nuevo contrato</button>
           </div>
           {contractForm && <form className="form-grid" onSubmit={saveContract}>
             <h3>{contractForm.id ? 'Editar contrato' : 'Crear contrato'}</h3>
@@ -492,17 +502,17 @@ export default function App() {
             <label>Descripción<input name="descripcion" maxLength="1000" defaultValue={contractForm.descripcion} /></label>
             <label>Inicio<input name="fecha_inicio" type="date" required defaultValue={contractForm.fecha_inicio?.slice(0, 10)} /></label>
             <label>Término<input name="fecha_termino" type="date" required defaultValue={contractForm.fecha_termino?.slice(0, 10)} /></label>
-            <div className="form-actions"><button className="primary" disabled={busy}>Guardar</button><button type="button" className="secondary" onClick={() => setContractForm(null)}>Cancelar</button></div>
+            <div className="form-actions"><button className="primary" type="submit" disabled={busy}>Guardar</button><button type="button" className="secondary" onClick={() => setContractForm(null)}>Cancelar</button></div>
           </form>}
           <div className="table-wrap"><table id="table-contracts"><thead><tr><th>Cliente / contrato</th><th>Vigencia</th><th>Estado</th><th>Documento</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-contracts">{contracts.map(contract => <tr key={contract.id}>
               <td><strong>{contract.titulo}</strong><small>{contract.cliente_nombre}</small></td>
               <td>{contract.fecha_inicio} — {contract.fecha_termino}</td><td><span className={`status ${contract.estado}`}>{contract.estado}</span></td>
-              <td>{contract.documento_nombre ? <button className="link-button" onClick={() => downloadDocument(contract.id)}>Descargar {contract.documento_nombre}</button> : 'Sin documento'}
+              <td>{contract.documento_nombre ? <button className="link-button" type="button" onClick={() => downloadDocument(contract.id)}>Descargar {contract.documento_nombre}</button> : 'Sin documento'}
                 {isAdmin && <label className="file-control">Subir/reemplazar archivo<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onChange={event => uploadDocument(contract.id, event.target.files[0])} /></label>}</td>
-              <td className="row-actions">{isAdmin && <><button className="secondary" onClick={() => setContractForm({ id: contract.id, cliente_id: contract.cliente_id, titulo: contract.titulo, descripcion: contract.descripcion, fecha_inicio: contract.fecha_inicio, fecha_termino: contract.fecha_termino })}>Editar</button>
-                <button className="secondary" disabled={!contract.documento_nombre} onClick={() => shareDocument(contract.id)}>Compartir</button>
-                <button className="danger" onClick={() => revokeShares(contract.id)}>Revocar enlaces</button></>}</td>
+              <td className="row-actions">{isAdmin && <><button className="secondary" type="button" onClick={() => setContractForm({ id: contract.id, cliente_id: contract.cliente_id, titulo: contract.titulo, descripcion: contract.descripcion, fecha_inicio: contract.fecha_inicio, fecha_termino: contract.fecha_termino })}>Editar</button>
+                <button className="secondary" type="button" disabled={!contract.documento_nombre} onClick={() => shareDocument(contract.id)}>Compartir</button>
+                <button className="danger" type="button" onClick={() => revokeShares(contract.id)}>Revocar enlaces</button></>}</td>
             </tr>)}{!contracts.length && <tr><td colSpan="5">No hay contratos para mostrar.</td></tr>}</tbody>
           </table></div>
         </section>}
@@ -515,19 +525,19 @@ export default function App() {
             <label>Correo global<input required type="email" value={newUser.email} onChange={event => setNewUser({ ...newUser, email: event.target.value })} /></label>
             <label>Contraseña inicial<input required type="password" minLength="12" value={newUser.password} onChange={event => setNewUser({ ...newUser, password: event.target.value })} /></label>
             <label>Rol<select value={newUser.role} onChange={event => setNewUser({ ...newUser, role: event.target.value })}><option>Editor</option><option>Administrador</option></select></label>
-            <button className="primary">Agregar</button>
+            <button className="primary" type="submit">Agregar</button>
           </form>
           <div className="table-wrap"><table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>
             {users.map(target => <tr key={target.id}><td>{target.username}</td><td>{target.email}</td><td>
               <select aria-label={`Rol para ${target.username}`} value={target.role} onChange={event => updateUserRole(target, event.target.value)} disabled={target.id === user.id}>
                 <option>Administrador</option><option>Editor</option></select></td>
-              <td><button className="danger" disabled={target.id === user.id} onClick={() => removeUser(target)}>Quitar de empresa</button></td></tr>)}
+              <td><button className="danger" type="button" disabled={target.id === user.id} onClick={() => removeUser(target)}>Quitar de empresa</button></td></tr>)}
           </tbody></table></div>
         </section>}
 
         {activeTab === 'audit' && isAdmin && <section className="panel" role="tabpanel">
           <div className="panel-heading"><div><h2>Bitácora de auditoría</h2><p>Eventos append-only con encadenamiento de hashes; validar además operación y permisos de base de datos.</p></div>
-            <button className="secondary" onClick={loadAudit}>Actualizar</button></div>
+            <button className="secondary" type="button" onClick={loadAudit}>Actualizar</button></div>
           <div className="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Recurso</th><th>IP</th><th>Detalles</th></tr></thead>
             <tbody>{auditEvents.map(event => <tr key={event.id}><td>{new Date(event.fecha).toLocaleString()}</td><td>{event.username}</td><td>{event.accion}</td><td>{event.recurso}</td><td>{event.ip}</td><td><code>{JSON.stringify(event.detalles)}</code></td></tr>)}</tbody>
           </table></div>

@@ -87,7 +87,7 @@ Estados: **Implementado y probado** identifica una función respaldada por una p
 | RF-4.2 | Implementado: lista, búsqueda, paginación, edición y borrado lógico. CP-07/08. | No incluye restauración de borrado lógico desde UI. |
 | RF-4.3 | Implementado: límites, obligatoriedad, correo y checksum RUT en backend; normaliza RUT para unicidad. CP-07 y unit test. | Validez real de teléfono/dirección no se puede certificar con regex genérico. |
 | RF-5.1 | Implementado: CRUD de contratos y vínculo a cliente del tenant. CP-11 cubre alta y reglas de fecha. | Falta agregar pruebas API específicas de edición y baja de contrato. |
-| RF-5.2 | Implementado: límite 10 MB, extensión y firma MIME/magic bytes; documento válido/incorrecto en CP-12. | No hay antivirus ni test de descarga <10 s medido con archivos grandes. |
+| RF-5.2 | Implementado: límite 5 MB por archivo, extensión y firma MIME/magic bytes; documento válido/incorrecto y exceso de tamaño en CP-12. | No hay antivirus ni test de descarga <10 s medido con archivos grandes. |
 | RF-5.3 | Implementado: metadatos PostgreSQL y almacenamiento privado por clave aleatoria; CP-12 niega ruta pública. | El archivo no se cifra individualmente en reposo; el cifrado del volumen depende de operación. |
 | RF-5.4 | Implementado: estado distingue inicio futuro, vence en 30 días y expirado. CP-11 y pruebas unitarias. | Umbral 30 días se fijó como regla provisional; validar con responsable del ERS. |
 | RF-5.5 | Implementado: URL aleatoria de descarga, hash en DB, solo lectura, 24 h, revocación y auditoría. CP-13 prueba descarga/revocación. | El vencimiento por reloj a 24 h y reutilización del mismo token no se esperan 24 h en integración; probar con reloj/DB en staging. |
