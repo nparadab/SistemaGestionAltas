@@ -18,6 +18,7 @@
         { "id": "admin-app-visible", "command": "waitForElementVisible", "target": "id=app-section", "value": "" },
         { "id": "admin-role", "command": "assertText", "target": "id=badge-role", "value": "Administrador" },
         { "id": "admin-client-row", "command": "waitForElementPresent", "target": "css=#tbody-clients tr", "value": "" },
+        { "id": "capture-admin-clients", "command": "captureEvidence", "target": "01-admin-clientes-selenium.png", "value": "" },
         { "id": "contrast-on", "command": "click", "target": "id=btn-toggle-contrast", "value": "" },
         { "id": "contrast-on-store", "command": "storeAttribute", "target": "css=body@data-high-contrast", "value": "contrastEnabled" },
         { "id": "contrast-on-assert", "command": "assert", "target": "contrastEnabled", "value": "true" },
@@ -36,6 +37,7 @@
         { "id": "editor-open-contracts", "command": "click", "target": "xpath=//button[@role='tab' and normalize-space()='Contratos']", "value": "" },
         { "id": "editor-contract-create-disabled", "command": "assertElementPresent", "target": "css=#btn-new-contract:disabled", "value": "" },
         { "id": "editor-edit-disabled", "command": "assertElementNotPresent", "target": "xpath=//tbody[@id='tbody-clients']//button[normalize-space()='Editar']", "value": "" },
+        { "id": "capture-editor-contracts", "command": "captureEvidence", "target": "02-editor-contratos-selenium.png", "value": "" },
         { "id": "editor-logout", "command": "click", "target": "id=btn-logout", "value": "" },
         { "id": "editor-login-visible", "command": "waitForElementVisible", "target": "id=login-section", "value": "" },
         { "id": "clear-editor-username", "command": "sendKeys", "target": "id=input-username", "value": "\uE009a" },
@@ -44,6 +46,7 @@
         { "id": "password-invalid", "command": "type", "target": "id=input-password", "value": "NoEsLaClave123!" },
         { "id": "login-invalid", "command": "click", "target": "css=#form-login button[type='submit']", "value": "" },
         { "id": "login-error-visible", "command": "waitForElementVisible", "target": "id=login-alert", "value": "" },
+        { "id": "capture-invalid-login", "command": "captureEvidence", "target": "03-login-invalido-selenium.png", "value": "" },
         { "id": "app-remains-closed", "command": "assertElementNotPresent", "target": "id=app-section", "value": "" }
       ]
     },
@@ -63,6 +66,7 @@
         { "id": "register-submit", "command": "click", "target": "css=#form-register button[type='submit']", "value": "" },
         { "id": "registered-app-visible", "command": "waitForElementVisible", "target": "id=app-section", "value": "" },
         { "id": "registered-role", "command": "assertText", "target": "id=badge-role", "value": "Administrador" },
+        { "id": "capture-registration-admin", "command": "captureEvidence", "target": "04-registro-administrador-selenium.png", "value": "" },
         { "id": "registered-logout", "command": "click", "target": "id=btn-logout", "value": "" },
         { "id": "registered-login-visible", "command": "waitForElementVisible", "target": "id=login-section", "value": "" }
       ]

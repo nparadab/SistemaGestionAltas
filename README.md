@@ -72,10 +72,13 @@ npm run test:all
 - `npm run test:unit`: pruebas unitarias de reglas de RUT/fechas y cifrado de respaldos; no requiere PostgreSQL.
 - `npm test`: ejecuta las pruebas unitarias y de integración API contra PostgreSQL.
 - `npm run test:ui`: compila React y ejecuta Selenium IDE en Chrome headless, incluyendo el registro de empresa/administrador.
+- Para ver Chrome durante la ejecución en PowerShell: `$env:SELENIUM_HEADLESS = "false"; npm run test:ui; Remove-Item Env:SELENIUM_HEADLESS`. Omite `headless` solo para esa ejecución; CI conserva el modo headless.
 - `npm run test:all`: ejecuta ambas suites.
 - `npm run test:load`: ejecuta el perfil confirmado de 200 usuarios virtuales por cinco minutos y falla si hay errores o el P95 alcanza 300 ms. Es una medición de ese entorno, no evidencia de disponibilidad mensual.
 
 Los reportes se generan en `tests/test_results.json`, `tests/selenium-results/` y `tests/load_results.json`; cada reporte indica si se completó o quedó bloqueado/interrumpido. El perfil de carga puede correrse manualmente o cada semana con el workflow de rendimiento; la aceptación requiere un reporte completado/aprobado en el entorno acordado.
+
+La suite Selenium genera un reporte JSON por ejecución y `tests/selenium-results/latest-status.json` indica el resultado, el modo de Chrome y la carpeta de evidencia. Los comandos `captureEvidence` de la suite guardan capturas PNG de los estados aprobados (Admin, Editor, login inválido y registro) en `tests/selenium-results/evidence-<fecha>/`; los fallos también generan capturas en `failures/`.
 
 El proyecto Selenium IDE importable está en [tests/atlas-ui.side](tests/atlas-ui.side). La automatización de navegador actual usa Chrome; no certifica WCAG ni sustituye pruebas con teclado/lector de pantalla, otros navegadores o las cinco personas usuarias requeridas por el ERS.
 
@@ -91,7 +94,21 @@ $env:CONFIRM_DATABASE_RESTORE = "YES"
 npm run db:restore
 ```
 
-El objetivo de ensayo acordado es RPO 24 h y RTO 4 h. Solo se puede afirmar que se cumple tras programar los respaldos y completar restauraciones cronometradas en el entorno destino. La custodia de la clave de cifrado y una copia fuera del mismo host son responsabilidad operativa.
+Para comprobar la recuperación sin tocar la base principal, ejecuta el simulacro con una URL administrativa autorizada. Usa `RECOVERY_TEST_ADMIN_URL` o, si no está definida, `MIGRATION_DATABASE_URL` del `.env`. El comando crea una base efímera con nombre aleatorio `atlas_recovery_test_*`, carga datos sintéticos Atlas, crea un respaldo cifrado, elimina y restaura un esquema temporal, inicia la API contra la base efímera, verifica `/api/health` y los datos, y finalmente elimina únicamente esa base efímera. No restaura ni modifica la base indicada en la URL administrativa. Requiere permiso `CREATEDB`:
+
+```powershell
+$env:RECOVERY_TEST_CONFIRM = "YES"
+$env:RECOVERY_POSTGRES_SERVICE = "postgres"
+$env:RECOVERY_DOCKER_PATH = (Get-Command docker).Source
+# Si la clave del .env no decodifica a 32 bytes, descomenta la siguiente línea:
+# $env:RECOVERY_TEST_EPHEMERAL_KEY = "YES"
+npm run db:recovery-test
+Remove-Item Env:RECOVERY_TEST_CONFIRM, Env:RECOVERY_POSTGRES_SERVICE, Env:RECOVERY_DOCKER_PATH, Env:RECOVERY_TEST_EPHEMERAL_KEY
+```
+
+El reporte queda en `tests/recovery-results/recovery-<timestamp>.json`; la prueba elimina la base de datos temporal y el respaldo temporal. Los objetivos de ensayo son RPO ≤24 h y RTO ≤4 h. RPO mide la antigüedad del punto recuperable al simular la interrupción; RTO mide desde el incidente hasta que la API está disponible y los datos pasan verificaciones. Este simulacro valida PostgreSQL y el health check de la API, pero no restaura los archivos privados de `UPLOAD_DIR`; tampoco demuestra respaldos productivos diarios ni garantiza RPO/RTO en producción. La custodia de la clave de cifrado y una copia fuera del mismo host son responsabilidad operativa.
+
+`BACKUP_ENCRYPTION_KEY` debe decodificar a 32 bytes Base64 para probar la clave operativa. Solo para validar el flujo con datos sintéticos, si la clave local aún no está configurada correctamente puedes habilitar `RECOVERY_TEST_EPHEMERAL_KEY=YES`; el simulacro generará una clave aleatoria de un solo uso y dejará explícito en el JSON que no validó la clave de despliegue. No uses ese modo para declarar continuidad de producción.
 
 ## TLS, auditoría y seguridad
 

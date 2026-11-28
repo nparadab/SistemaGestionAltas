@@ -13,6 +13,7 @@ const sideFile = path.join(__dirname, 'atlas-ui.side');
 const outputDir = path.join(__dirname, 'selenium-results');
 const failureScreenshots = path.join(outputDir, 'failures');
 const { createDatabaseFixture } = require('./database-fixture');
+const headless = !['0', 'false', 'no'].includes((process.env.SELENIUM_HEADLESS || 'true').toLowerCase());
 let currentStage = 'preparación del entorno';
 
 async function reservePort() {
@@ -31,6 +32,7 @@ async function reservePort() {
 async function run() {
     let server;
     let fixture;
+    let runtimeSideFile;
     try {
         if (!fs.existsSync(jestEntry) || !fs.existsSync(path.join(sideRunnerRoot, 'dist', 'main.test.js'))) {
             throw new Error('No se encontró Selenium IDE Runner. Ejecuta npm install.');
@@ -48,13 +50,22 @@ async function run() {
 
         currentStage = 'ejecución Selenium IDE';
         const baseUrl = `http://127.0.0.1:${port}`;
-        const outputFile = path.join(outputDir, `results-${new Date().toISOString().replace(/:/g, '-')}.json`);
+        const runTimestamp = new Date().toISOString().replace(/:/g, '-');
+        const outputFile = path.join(outputDir, `results-${runTimestamp}.json`);
+        const evidenceDir = path.join(outputDir, `evidence-${runTimestamp}`);
+        fs.mkdirSync(evidenceDir, { recursive: true });
+        const runtimeProject = JSON.parse(fs.readFileSync(sideFile, 'utf8'));
+        runtimeProject.plugins = [path.join(__dirname, 'selenium-evidence-plugin.js')];
+        runtimeSideFile = path.join(outputDir, `.atlas-ui-runtime-${process.pid}.side`);
+        fs.writeFileSync(runtimeSideFile, JSON.stringify(runtimeProject));
+        const chromeArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
+        if (headless) chromeArgs.unshift('headless');
         const configuration = {
             baseUrl,
             capabilities: {
                 browserName: 'chrome',
                 'goog:chromeOptions': {
-                    args: ['headless', '--no-sandbox', '--disable-dev-shm-usage']
+                    args: chromeArgs
                 }
             },
             debug: false,
@@ -63,7 +74,7 @@ async function run() {
             jestTimeout: 60000,
             maxWorkers: 1,
             path: path.join(sideRunnerRoot, '..'),
-            projects: [sideFile],
+            projects: [runtimeSideFile],
             retries: 0,
             runId: crypto.randomBytes(16).toString('hex'),
             screenshotFailureDirectory: failureScreenshots,
@@ -83,11 +94,13 @@ async function run() {
 
         console.log(`Selenium IDE UI suite: ${sideFile}`);
         console.log(`Atlas de prueba: ${baseUrl}`);
+        console.log(`Chrome: ${headless ? 'headless' : 'visible'}`);
         const exitCode = await new Promise((resolve, reject) => {
             const runner = spawn(process.execPath, args, {
                 cwd: root,
                 env: {
                     ...process.env,
+                    SELENIUM_EVIDENCE_DIR: evidenceDir,
                     SE_CONFIGURATION: JSON.stringify(configuration)
                 },
                 stdio: 'inherit',
@@ -106,10 +119,13 @@ async function run() {
         fs.writeFileSync(path.join(outputDir, 'latest-status.json'), `${JSON.stringify({
             fecha: new Date().toISOString(),
             estado: 'COMPLETADA',
-            reporte: path.basename(outputFile)
+            reporte: path.basename(outputFile),
+            navegador: headless ? 'Chrome headless' : 'Chrome visible',
+            evidencias: path.relative(outputDir, evidenceDir)
         }, null, 2)}\n`);
         console.log(`Resultados y capturas de fallos: ${outputDir}`);
     } finally {
+        if (runtimeSideFile && fs.existsSync(runtimeSideFile)) fs.unlinkSync(runtimeSideFile);
         if (server) {
             await new Promise((resolve, reject) => {
                 server.close(error => error ? reject(error) : resolve());
