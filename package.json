@@ -5,7 +5,19 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node tests/run_tests.js",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test:unit": "node --test tests/domain.test.js tests/backup-crypto.test.js tests/postgres-tools.test.js",
+    "test": "npm run test:unit && node tests/integration.test.js",
+    "pretest:ui": "npm run build",
+    "test:ui": "node tests/run_selenium.js",
+    "test:all": "npm test && npm run test:ui",
+    "test:load": "node tests/load.test.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:seed": "node scripts/seed.js",
+    "db:import-json": "node scripts/import-json.js",
+    "db:backup": "node scripts/backup.js",
+    "db:restore": "node scripts/restore.js",
     "sonar": "node sonar_scanner.js"
   },
   "keywords": [],
@@ -15,11 +27,24 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "sonarqube-scanner": "^5.0.2"
+    "selenium-side-runner": "^4.0.13",
+    "sonarqube-scanner": "^5.0.2",
+    "vite": "^8.4.0"
+  },
+  "overrides": {
+    "selenium-side-runner": {
+      "glob": "^14.0.3"
+    }
   }
 }

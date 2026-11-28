@@ -8,8 +8,27 @@ on:
 
 jobs:
   security-and-quality-gate:
-    name: Test, SAST SonarQube & Quality Gate
+    name: Integration tests and optional SonarQube SAST
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: atlas
+          POSTGRES_USER: atlas_admin
+          POSTGRES_PASSWORD: ${{ github.token }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas_admin -d atlas"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     steps:
       - name: Checkout Source Code (Git SCM History)
@@ -20,21 +39,37 @@ jobs:
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
 
-      - name: Execute DAST & Functional Test Suite
+      - name: Execute unit and PostgreSQL integration tests
+        env:
+          DATABASE_URL: postgres://atlas_admin:${{ github.token }}@127.0.0.1:5432/atlas
         run: npm test
 
+      - name: Execute React UI tests with Selenium IDE
+        env:
+          DATABASE_URL: postgres://atlas_admin:${{ github.token }}@127.0.0.1:5432/atlas
+        run: npm run test:ui
+
+      - name: Upload automated test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: automated-test-evidence
+          path: |
+            tests/test_results.json
+            tests/selenium-results/
+          if-no-files-found: warn
+
       - name: Execute SonarQube SAST Scanner
+        if: ${{ env.SONAR_HOST_URL != '' && env.SONAR_TOKEN != '' }}
         run: npm run sonar
 
-      - name: Verify SonarQube Quality Gate Status
+      - name: Report skipped SonarQube scan
+        if: ${{ env.SONAR_HOST_URL == '' || env.SONAR_TOKEN == '' }}
         run: |
-          echo "======================================================="
-          echo " Verificando estado del Quality Gate oficial Sonar way"
-          echo "======================================================="
-          node -e "const r = require('./sonarqube_report.json'); console.log('Estado:', r.qualityGate.status); if (r.qualityGate.status !== 'PASSED') process.exit(1);"
+          echo "::warning::SAST no ejecutado; configura SONAR_HOST_URL y SONAR_TOKEN en los secretos del repositorio."

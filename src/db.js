@@ -1,187 +1,144 @@
-const fs = require('fs');
-const path = require('path');
-const bcrypt = require('bcryptjs');
+require('dotenv').config();
 
-const DB_PATH = path.join(__dirname, '..', 'data.json');
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { Pool } = require('pg');
 
-const initialData = () => {
-    const salt = bcrypt.genSaltSync(10);
-    const adminPasswordHash = bcrypt.hashSync("Pass1234!#2026", salt);
-    const editorPasswordHash = bcrypt.hashSync("Pass1234!#2026", salt);
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+    throw new Error('DATABASE_URL es obligatorio para conectar a PostgreSQL');
+}
 
-    return {
-        users: [
-            {
-                id: 1,
-                username: "admin_test",
-                email: "admin@crealab.cl",
-                password_hash: adminPasswordHash,
-                created_at: new Date().toISOString()
-            },
-            {
-                id: 2,
-                username: "editor_test",
-                email: "editor@crealab.cl",
-                password_hash: editorPasswordHash,
-                created_at: new Date().toISOString()
-            }
-        ],
-        empresas: [
-            {
-                id: 1,
-                nombre: "CreaLab SpA",
-                direccion: "Av. Providencia 1208, Oficina 502, Santiago",
-                telefono: "+56987654321",
-                correo: "contacto@crealab.cl",
-                created_at: new Date().toISOString()
-            }
-        ],
-        empresa_usuarios: [
-            {
-                id: 1,
-                empresa_id: 1,
-                user_id: 1,
-                role: "Administrador"
-            },
-            {
-                id: 2,
-                empresa_id: 1,
-                user_id: 2,
-                role: "Editor"
-            }
-        ],
-        clients: [
-            {
-                id: 1,
-                empresa_id: 1,
-                rut: "76.432.198-5",
-                nombre: "Servicios Tecnológicos Austral SpA",
-                descripcion: "Pyme dedicada al desarrollo de software logístico",
-                direccion: "Calle Prat 450, Concepción",
-                telefono: "+56412987654",
-                email: "contacto@australtech.cl",
-                activo: true,
-                created_at: "2026-01-15T10:00:00Z"
-            },
-            {
-                id: 2,
-                empresa_id: 1,
-                rut: "77.102.340-K",
-                nombre: "Distribuidora Norte Ltda",
-                descripcion: "Distribución mayorista de insumos comerciales",
-                direccion: "Av. Brasil 890, Antofagasta",
-                telefono: "+56552345678",
-                email: "ventas@norteltda.cl",
-                activo: true,
-                created_at: "2026-02-10T11:30:00Z"
-            },
-            {
-                id: 3,
-                empresa_id: 1,
-                rut: "78.990.123-1",
-                nombre: "Transportes Valparaíso S.A.",
-                descripcion: "Servicios de transporte y logística regional",
-                direccion: "Blanco 120, Valparaíso",
-                telefono: "+56322887766",
-                email: "operaciones@transvalpo.cl",
-                activo: true,
-                created_at: "2026-03-01T09:15:00Z"
-            }
-        ],
-        contratos: [
-            {
-                id: 1,
-                cliente_id: 1,
-                titulo: "Contrato de Mantenimiento Plataforma Atlas 2026",
-                descripcion: "Soporte correctivo y preventivo mensual",
-                fecha_inicio: "2026-01-01",
-                fecha_termino: "2026-12-31",
-                documento_url: "/uploads/contrato_austral_2026.pdf",
-                documento_nombre: "contrato_austral_2026.pdf",
-                created_at: "2026-01-02T12:00:00Z"
-            },
-            {
-                id: 2,
-                cliente_id: 2,
-                titulo: "Acuerdo de Confidencialidad y SLA",
-                descripcion: "Acuerdo NDA y nivel de servicio técnico 99.5%",
-                fecha_inicio: "2026-02-01",
-                fecha_termino: "2026-04-30",
-                documento_url: "/uploads/nda_norteltda.pdf",
-                documento_nombre: "nda_norteltda.pdf",
-                created_at: "2026-02-01T14:20:00Z"
-            }
-        ],
-        auditoria: [
-            {
-                id: 1,
-                fecha: new Date(Date.now() - 3600000).toISOString(),
-                user_id: 1,
-                username: "admin_test",
-                accion: "LOGIN_EXITOSO",
-                recurso: "AUTH",
-                ip: "127.0.0.1",
-                detalles: "Inicio de sesión seguro mediante credenciales bcrypt y emisión de JWT"
-            },
-            {
-                id: 2,
-                fecha: new Date(Date.now() - 1800000).toISOString(),
-                user_id: 1,
-                username: "admin_test",
-                accion: "CLIENTE_CREADO",
-                recurso: "CLIENTES",
-                ip: "127.0.0.1",
-                detalles: "Creación de cliente inicial Servicios Tecnológicos Austral SpA (RUT 76.432.198-5)"
-            }
-        ],
-        revoked_tokens: []
-    };
-};
+const pool = new Pool({
+    connectionString,
+    options: process.env.PGOPTIONS,
+    max: Number.parseInt(process.env.PG_POOL_SIZE || '20', 10),
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+    ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: true } : undefined
+});
 
-class DB {
-    constructor() {
-        this.load();
+async function initialize() {
+    if (process.env.NODE_ENV !== 'test') {
+        await pool.query('SELECT 1');
+        return;
     }
+    const schema = await fs.readFile(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8');
+    await pool.query(schema);
+}
 
-    load() {
-        if (!fs.existsSync(DB_PATH)) {
-            this.data = initialData();
-            this.save();
-        } else {
-            try {
-                this.data = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-            } catch (err) {
-                console.error("Error al leer DB, reiniciando:", err);
-                this.data = initialData();
-                this.save();
-            }
-        }
-    }
-
-    save() {
-        fs.writeFileSync(DB_PATH, JSON.stringify(this.data, null, 2), 'utf-8');
-    }
-
-    reset() {
-        this.data = initialData();
-        this.save();
-    }
-
-    logAuditoria(userId, username, accion, recurso, ip, detalles) {
-        const logEntry = {
-            id: (this.data.auditoria.length ? Math.max(...this.data.auditoria.map(a => a.id)) + 1 : 1),
-            fecha: new Date().toISOString(),
-            user_id: userId || null,
-            username: username || 'ANONIMO',
-            accion,
-            recurso,
-            ip: ip || '127.0.0.1',
-            detalles
+async function logAudit(event) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock($1)', [71203641]);
+        const previous = await client.query(
+            'SELECT event_hash FROM audit_events ORDER BY id DESC LIMIT 1'
+        );
+        const occurredAt = new Date().toISOString();
+        const entry = {
+            occurred_at: occurredAt,
+            company_id: event.company_id || null,
+            actor_id: event.actor_id || null,
+            actor_username: event.actor_username || 'ANONIMO',
+            action: event.action,
+            resource: event.resource,
+            ip_address: event.ip_address || '',
+            details: event.details || {}
         };
-        this.data.auditoria.unshift(logEntry);
-        this.save();
-        return logEntry;
+        const previousHash = previous.rows[0]?.event_hash || null;
+        const eventHash = crypto
+            .createHash('sha256')
+            .update(`${previousHash || ''}\n${JSON.stringify(entry)}`)
+            .digest('hex');
+        const result = await client.query(
+            `INSERT INTO audit_events
+                (occurred_at, company_id, actor_id, actor_username, action, resource,
+                 ip_address, details, previous_hash, event_hash)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             RETURNING id, occurred_at, company_id, actor_id, actor_username,
+                       action, resource, ip_address, details, previous_hash, event_hash`,
+            [
+                occurredAt,
+                entry.company_id,
+                entry.actor_id,
+                entry.actor_username,
+                entry.action,
+                entry.resource,
+                entry.ip_address,
+                entry.details,
+                previousHash,
+                eventHash
+            ]
+        );
+        await client.query('COMMIT');
+        return result.rows[0];
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
     }
 }
 
-module.exports = new DB();
+async function seedDemo() {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const existing = await client.query('SELECT id FROM users WHERE lower(username) = lower($1)', ['admin_test']);
+        if (existing.rowCount) {
+            await client.query('COMMIT');
+            return;
+        }
+
+        const company = await client.query(
+            `INSERT INTO companies (name, address, phone, email)
+             VALUES ($1, $2, $3, $4) RETURNING id`,
+            ['CreaLab SpA', 'Av. Providencia 1208, Oficina 502, Santiago', '+56987654321', 'contacto@crealab.cl']
+        );
+        const companyId = company.rows[0].id;
+        const adminHash = await require('bcryptjs').hash('Pass1234!#2026', 12);
+        const editorHash = await require('bcryptjs').hash('Pass1234!#2026', 12);
+        const admin = await client.query(
+            `INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id`,
+            ['admin_test', 'admin@crealab.cl', adminHash]
+        );
+        const editor = await client.query(
+            `INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id`,
+            ['editor_test', 'editor@crealab.cl', editorHash]
+        );
+        await client.query(
+            `INSERT INTO company_users (company_id, user_id, role)
+             VALUES ($1, $2, 'Administrador'), ($1, $3, 'Editor')`,
+            [companyId, admin.rows[0].id, editor.rows[0].id]
+        );
+        const clients = await client.query(
+            `INSERT INTO clients (company_id, rut, name, description, address, phone, email)
+             VALUES
+                ($1, '76.432.198-7', 'Servicios Tecnológicos Austral SpA', 'Pyme de tecnología', 'Calle Prat 450, Concepción', '+56412987654', 'contacto@australtech.cl'),
+                ($1, '77.102.340-1', 'Distribuidora Norte Ltda', 'Distribución mayorista', 'Av. Brasil 890, Antofagasta', '+56552345678', 'ventas@norteltda.cl'),
+                ($1, '78.990.123-6', 'Transportes Valparaíso S.A.', 'Transporte y logística', 'Blanco 120, Valparaíso', '+56322887766', 'operaciones@transvalpo.cl')
+             RETURNING id`,
+            [companyId]
+        );
+        await client.query(
+            `INSERT INTO contracts (client_id, title, description, start_date, end_date)
+             VALUES ($1, 'Contrato de Mantenimiento Atlas 2026', 'Soporte mensual', '2026-01-01', '2026-12-31'),
+                    ($2, 'Acuerdo de Confidencialidad y SLA', 'Acuerdo NDA y nivel de servicio', '2026-02-01', '2027-04-30')`,
+            [clients.rows[0].id, clients.rows[1].id]
+        );
+        await client.query('COMMIT');
+    } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+async function close() {
+    await pool.end();
+}
+
+module.exports = { pool, initialize, logAudit, seedDemo, close };

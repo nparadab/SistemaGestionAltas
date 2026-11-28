@@ -12,6 +12,10 @@ yarn-error.log*
 # Uploads directory contents except .gitkeep
 uploads/*
 !uploads/.gitkeep
+uploads-private/*
+!uploads-private/.gitkeep
+backups/*
+!backups/.gitkeep
 
 # IDE and OS
 .DS_Store
@@ -27,3 +31,7 @@ Thumbs.db
 # Coverage directory used by tools like istanbul
 coverage/
 .nyc_output/
+frontend/dist/
+tests/selenium-results/
+tests/test_results.json
+tests/load_results.json
