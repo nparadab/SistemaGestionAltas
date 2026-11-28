@@ -1,114 +1,210 @@
-# GUÍA DE DEFENSA Y PREPARACIÓN - EVALUACIÓN PARCIAL 2 (EP3)
-## Asignatura: ISY1102 - Seguridad y Calidad en el Desarrollo de Software
-**Caso de Estudio:** Sistema de Gestión Atlas (CreaLab SpA)  
-**Integrantes:** Nicolas Parada & Ana Pasarin | **Sección:** 003D  
-**Repositorio Oficial GitHub:** [https://github.com/nparadab/SistemaGestionAltas.git](https://github.com/nparadab/SistemaGestionAltas.git)  
-**Duración:** 10 minutos de exposición + 5 minutos de preguntas individuales.
+# Guía de defensa y plan de pruebas — Sistema Atlas
 
----
+Asignatura: ISY1102 — Seguridad y Calidad en el Desarrollo de Software<br>
+Caso académico: Sistema de Gestión Atlas, CreaLab SpA
 
-## 1. ESTRUCTURA DE LA PRESENTACIÓN (10 MINUTOS)
+> **Alcance y honestidad de la evidencia:** la guía se contrastó con el ERS Atlas v1.1 (13/04/2026). Se ejecutaron las pruebas unitarias, integración PostgreSQL, Selenium IDE y carga sostenida en este equipo. Los resultados pasan (unitarias 5/5, API 16/16, Selenium 2/2; carga 200 VU/300 s, P95 80,82 ms y 0 errores). Esto acredita esos casos en este entorno, no cobertura total del ERS, cumplimiento legal ni disponibilidad de producción.
 
-### Minuto 0:00 a 2:00 — Introducción y Contexto del Caso (Atlas - CreaLab SpA)
-* **¿Qué es Atlas?** Plataforma web para pymes en Chile para gestión de clientes, contratos y repositorio de documentos. Arquitectura multicapa: Frontend React SPA, Backend Node.js/Express (API REST) y PostgreSQL.
-* **¿Por qué es crítico asegurar calidad y seguridad?** Las pymes manejan datos sensibles (RUT, facturación, acuerdos comerciales). Un fallo compromete la continuidad del negocio y arriesga multas millonarias bajo la nueva normativa chilena.
-* **Mejoras respecto a la Evaluación 1:** Se alcanzó una **cobertura del 100% de los requisitos del ERS** (17 funcionales, 9 de seguridad, rendimiento, usabilidad y reglas de negocio), se implementó el software real, se automatizaron las pruebas y se resolvió un incidente real de tokens JWT.
+## 1. Relación con los criterios de evaluación
 
-### Minuto 2:00 a 4:30 — Criterios de Calidad, Normativas y Leyes Chilenas
-* **ISO/IEC 25010:**
-  * *Eficiencia de Desempeño:* CRUD simple en < 300 ms (NFR-PERF-1). Medición real obtenida: **1.2 ms promedio**.
-  * *Usabilidad y Accesibilidad:* WCAG 2.1 AA orientada a adultos mayores (fuentes ≥ 12px, contraste ≥ 4.5:1, botones táctiles ≥ 40px y modo alto contraste).
-  * *Disponibilidad:* Objetivo mensual del 99.5%.
-* **ISO/IEC 27001 & OWASP:**
-  * Confidencialidad: Cifrado TLS 1.3, contraseñas hasheadas con **bcrypt** (costo 10 + salt), cifrado en reposo.
-  * Integridad: Control de acceso basado en roles (**RBAC**) en backend. Rol Editor solo tiene permisos GET (lectura); cualquier intento de escritura retorna **HTTP 403 Forbidden**.
-* **Marco Legal Chileno (Punto Clave para Nota 7.0):**
-  * **Ley N° 21.719 (Protección de Datos Personales):** Principio de minimización de datos. Implementación de **Borrado Lógico** (`activo = false`): atiende el derecho de cancelación del cliente sin destruir la historia tributaria y comercial (exigida durante 6 años por el SII). Multas de hasta 20.000 UTM evitadas.
-  * **Ley N° 21.663 (Ley Marco de Ciberseguridad):** Principio de *Security by Design*. Módulo de **Auditoría Inmutable** que registra en tiempo real toda acción crítica (fecha UTC, usuario, acción, IP de origen, detalle técnico) para trazabilidad forense y reporte al CSIRT / ANCI dentro del plazo legal (3 horas).
+| Criterio de la pauta | Qué debe explicarse | Evidencia actual | Límite que debe reconocerse |
+|---|---|---|---|
+| Calidad, seguridad y cumplimiento legal | La calidad permite verificar necesidades; la seguridad protege confidencialidad, integridad y disponibilidad; el cumplimiento requiere controles técnicos, organizativos y jurídicos aplicables al tratamiento concreto. | API con autenticación, autorización, tenant, validaciones, archivos privados, auditoría encadenada y respaldos cifrados. | ISO/IEC 25010 organiza calidad e ISO/IEC 27001 es un estándar de gestión; no se certifica el proyecto. El código no sustituye evaluación legal, consentimiento/base jurídica, gestión de incidentes ni controles de operación. |
+| Tipos de pruebas y propósito | Distinguir unidad, integración, sistema, aceptación, funcionales/no funcionales, SAST y pruebas dinámicas. | Reglas de dominio y cifrado con `node:test`; API contra PostgreSQL; flujos React con Selenium IDE; perfil de rendimiento automatizado; SonarQube opcional. | Selenium, suite HTTP y Sonar no equivalen a aceptación de usuarios, pentest o DAST exhaustivo. La aceptación del docente/usuarios y el análisis SAST real requieren ejecución/evidencia independiente. |
+| Pruebas no funcionales, propósito y contexto | Asociar cada atributo con su riesgo, contexto, método y criterio medible. | Prueba de humo de 200 solicitudes simultáneas; perfil ejecutado de 200 VU por 5 min; Selenium Chrome; reglas de seguridad y cifrado de respaldos. | El perfil local tuvo P95 80,82 ms y cero errores; no acredita uptime mensual ni reemplaza evaluación WCAG/usuarios. |
+| Elementos del plan y vínculo con requisitos/normas | Alcance, entorno, datos, estrategia, casos, criterios de entrada/salida, evidencias, riesgos y trazabilidad. | Matriz requisito → implementación → casos → estado, PostgreSQL aislado por esquema y reportes locales de unitarias, API, Selenium y carga. | La ejecución local no es un resultado de CI ni reemplaza la aceptación formal; registrar y entregar los reportes junto con la evaluación. |
+| Cobertura, pertinencia y coherencia | Explicar qué requisitos tienen evidencia, si el método es apropiado y qué brechas quedan frente a estándares y obligaciones. | Análisis en secciones 3–4 y casos CP/UI/load de esta guía. | 16/16 API y otras suites aprobadas no equivalen a cobertura total del ERS, cobertura de código ni cumplimiento legal. |
 
-### Minuto 4:30 a 7:30 — Plan, SAST y Diseño de Casos de Prueba
-* **Estrategia Mixta y Piramidal:** Pruebas automáticas sobre la API REST (Node.js Test Runner) + Pruebas estáticas SAST + Pruebas de carga + Pruebas manuales exploratorias de accesibilidad.
-* **Herramientas de Análisis Estático (SAST) y Dinámico (DAST) Utilizadas (Exigencia Pauta):**
-  * **SonarQube™ (SAST):** Herramienta líder de análisis estático aplicada sobre las 580 líneas de código fuente (`src/server.js` y `src/db.js`) bajo el perfil de calidad oficial *Sonar way*. Evaluó confiabilidad y mantenibilidad bajo ISO/IEC 25010 y seguridad lógica bajo OWASP Top 10 y CWE. El software obtuvo la máxima certificación con **Quality Gate: PASSED**, alcanzando **0 Bugs (Rating A)**, **0 Vulnerabilidades (Rating A)**, **100% de Security Hotspots revisados (Rating A)** y 0.0% de duplicaciones.
-  * **Node.js Test Runner (DAST):** Peticiones HTTP reales para pentesting contra SQL Injection (`' OR 1=1 --`), evasión de RBAC y prueba de carga concurrente.
-* **Fichas Técnicas Representativas (10 Casos):**
-  * **CP-01:** Login seguro con bcrypt y generación de JWT (HTTP 200).
-  * **CP-02:** Resistencia a Inyección SQL con payload `' OR 1=1 --` (HTTP 401).
-  * **CP-03:** Bloqueo de escritura para rol Editor mediante RBAC (HTTP 403 Forbidden).
-  * **CP-04:** Eliminación lógica de cliente y persistencia de trazabilidad (HTTP 200).
-  * **CP-05:** Auditoría inmutable de eventos críticos (HTTP 200).
-  * **CP-06:** Latencia de respuesta en operaciones CRUD < 300 ms (HTTP 200, 1 ms medido).
-  * **CP-07:** Cálculo dinámico de estados de contratos: activo, por vencer (< 30 días), expirado.
-  * **CP-08:** Revocación de JWT en cierre de sesión (HTTP 401 en reuso).
-  * **CP-09:** Validación MIME: bloqueo de ejecutables maliciosos `.exe` en contratos (HTTP 400).
-  * **CP-10:** Prueba de concurrencia y estabilidad bajo ráfagas simultáneas.
+## 2. Plan de pruebas
 
-### Minuto 7:30 a 9:00 — Ejecución, Evidencias e Incidente Remediado
-* **Resultados:** 10 de 10 casos aprobados (100% Pass Rate).
-* **Demostración de Incidente Real (INC-01 - Severidad Moderada):**
-  * *Problema:* Al revocar un token y autenticar de inmediato al mismo usuario en el mismo segundo reloj, `jwt.sign()` generaba un token idéntico que colisionaba con la lista negra de revocación (HTTP 401 injustificado).
-  * *Remediación Aplicada:* Se añadió el claim criptográfico `jti` (JWT ID único) con `Date.now() + Math.random().toString(36)`. Con esto se garantizó unicidad absoluta y la suite pasó al 100%.
+### Objetivo y alcance
 
-### Minuto 9:00 a 10:00 — Análisis Ético, Conclusiones y Dictamen
-* **Ética Profesional (ACM/IEEE):** Custodia responsable de los datos de las pymes y no discriminación mediante interfaces accesibles para personas mayores.
-* **Dictamen Final:** El Sistema de Gestión Atlas se declara **APTO PARA EL PASO A PRODUCCIÓN**.
+Verificar requisitos funcionales de autenticación, empresas, roles, clientes, contratos, documentos y auditoría; medir atributos no funcionales en un perfil aislado; producir resultados repetibles sin tocar la base de datos de desarrollo.
 
----
+**Incluido:** pruebas unitarias, API PostgreSQL sobre esquema temporal, CRUD y aislamiento multiempresa, comprobación de documentos privados/enlaces, Selenium IDE en Chrome y perfil de 200 usuarios virtuales por cinco minutos con P95 <300 ms.<br>
+**Fuera de alcance:** pentest profesional, antivirus/análisis de malware, uptime mensual observado, prueba de restauración en infraestructura final, evaluación con participantes, compatibilidad Safari/Edge verificada, aceptación formal y certificación/legal review.
 
-## 2. PREGUNTAS TÍPICAS DEL DOCENTE Y CÓMO RESPONDER (5 MINUTOS Q&A)
+### Tipos de prueba y por qué se usan
 
-### P1: "¿Qué programa o herramienta utilizaron para revisar el software y encontrar vulnerabilidades?"
-> **Respuesta Ganadora:**  
-> "En estricto cumplimiento del indicador IL 2.3 de la pauta, utilizamos **SonarQube™** (SonarQube Scanner v5.0) como la herramienta oficial de **Análisis Estático de Seguridad (SAST)**.  
-> Con SonarQube auditamos el 100% del código fuente bajo el perfil oficial *Sonar way*, evaluando reglas de seguridad lógica (OWASP Top 10 y CWE), confiabilidad y mantenibilidad bajo ISO/IEC 25010. El proyecto obtuvo el estado **Quality Gate: PASSED**, certificando **0 Bugs (Rating A)**, **0 Vulnerabilidades (Rating A)** y **100% de Security Hotspots revisados** (se revisó el fallback de clave JWT y la validación MIME en subida de archivos).  
-> Para las pruebas dinámicas (DAST) y de rendimiento ejecutamos nuestra suite automatizada en Node.js inyectando ataques de Inyección SQL y verificando el bloqueo de RBAC."
+| Tipo | Propósito | Aplicación en Atlas |
+|---|---|---|
+| Unitaria | Verificar reglas aisladas con límites y entradas controladas. | `node:test`: checksum RUT, fechas calendario/contrato y cifrado/integridad AES-GCM de respaldos. |
+| Integración/API | Verificar interacción de rutas, middleware, PostgreSQL, RBAC y persistencia. | `npm test`; cada ejecución aplica esquema y fixture en un esquema PostgreSQL temporal. |
+| Sistema | Comprobar flujo de extremo a extremo en navegador real. | Selenium IDE sobre React/Chrome: login/roles, lista, contraste, errores y registro de empresa/primer Administrador. |
+| Aceptación | Confirmar con usuarios/docente que el comportamiento satisface el requerimiento y el contexto. | Pendiente de ejecución y firma de aceptación; los checks automáticos no la reemplazan. |
+| Estática (SAST) | Examinar código sin ejecutar la aplicación y priorizar hallazgos de seguridad/calidad. | Integración preparada con SonarScanner; requiere `SONAR_HOST_URL` y `SONAR_TOKEN`. No hay resultado real que permita declarar un Quality Gate. |
+| Dinámica (DAST) | Observar el sistema ejecutándose mediante solicitudes externas y revisar respuestas/controles. | La suite hace algunas comprobaciones dinámicas de caja negra sobre HTTP, pero no equivale a un DAST exhaustivo. |
+| UI/E2E con Selenium IDE | Recorrer la interfaz en un navegador real para detectar fallos de flujo, renderizado o interacción que no aparecen en pruebas API. | `tests/atlas-ui.side` puede abrirse en Selenium IDE y además se ejecuta en Chrome headless con `npm run test:ui`. |
+| No funcional | Medir rendimiento, seguridad, usabilidad, compatibilidad y fiabilidad en contexto. | CP-14 comprueba 200 solicitudes simultáneas; `npm run test:load` mide 200 VU por 5 min y P95. WCAG, usuarios reales, otros navegadores y disponibilidad mensual siguen pendientes. |
 
-### P2: "¿Por qué optaron por eliminación lógica en lugar de borrado físico en la base de datos?"
-> **Respuesta Ganadora:**  
-> "Porque en Chile la Ley N° 21.719 exige respetar el derecho a la cancelación de datos, pero el Código Tributario y las normas comerciales exigen conservar los antecedentes de contratos y facturación durante al menos 6 años. Con la eliminación lógica (`activo = false`), el cliente queda desactivado operativamente y no recibe comunicaciones, pero su registro persiste inalterable para fines periciales y de auditoría contable, cumpliendo además con la trazabilidad exigida por la Ley N° 21.663."
+### Entorno, datos y criterios
 
-### P3: "¿Cómo aseguraron que el rol Editor no pueda alterar datos si alguien salta la interfaz visual?"
-> **Respuesta Ganadora:**  
-> "No confiamos en la interfaz gráfica. Implementamos la validación de roles en la capa de backend a través del middleware `requireRole('Administrador')`. Aunque un atacante use Postman o curl con el token del Editor para enviar un POST, PUT o DELETE, el servidor intercepta la petición, verifica el payload del JWT firmado y deniega la operación con un código HTTP 403 Forbidden, registrando automáticamente el evento `ACCESO_DENEGADO_RBAC` en la bitácora de auditoría."
+- **Entorno automatizado:** Node.js 22.12+, Express, React compilado, PostgreSQL 17 y puerto HTTP efímero.
+- **Aislamiento:** `npm test` requiere `TEST_DATABASE_URL` o `DATABASE_URL`, crea un esquema PostgreSQL aleatorio, carga fixture, y elimina solo ese esquema al terminar. Nunca cambia `data.json`.
+- **Navegador:** `npm run test:ui` compila React, prepara un esquema PostgreSQL temporal y reproduce `tests/atlas-ui.side` en Chrome headless.
+- **Evidencia:** cada caso API registra identificador, requisito, resultado, HTTP, latencia y detalle en `tests/test_results.json`.
+- **Evidencia UI:** Selenium IDE Runner genera reporte JSON y capturas si hay fallos en `tests/selenium-results/`; esta carpeta es local/temporal y está excluida de Git. La suite Selenium contiene dos escenarios; no se suma a los 16 casos API.
+- **Aprobación:** pasa solo cuando la respuesta y el efecto observable satisfacen lo indicado en la matriz. Cualquier fallo hace que el comando termine con código distinto de cero.
+- **Umbrales:** perfil acordado para NFR-PERF-3: 200 VU, 5 min, P95 `<300 ms` y cero errores. Resultado local: 80,82 ms/0 errores. No es SLA ni predice producción.
 
-### P4: "¿Qué diferencia práctica hay entre una prueba SAST y una prueba DAST en Atlas?"
-> **Respuesta Ganadora:**  
-> "La prueba SAST la ejecutamos con **SonarQube**, que audita el código fuente sin ejecutarlo buscando vulnerabilidades, security hotspots y code smells. La prueba DAST la ejecutamos con nuestra suite de pruebas atacando el servidor en tiempo de ejecución, simulando inyecciones SQL (`' OR 1=1 --`), intentos de bypass de tokens y subida de archivos ejecutables `.exe` directamente contra los endpoints HTTP."
+### Matriz automatizada
 
-### P5: "¿Qué ocurrió con el incidente del token JWT y cómo lo resolvieron?"
-> **Respuesta Ganadora:**  
-> "Detectamos que al hacer logout y login consecutivo en el mismo segundo con el mismo usuario, el JWT generado tenía el mismo contenido exacto. Como el token anterior estaba revocado en memoria, el nuevo login quedaba bloqueado. Lo solucionamos aplicando el estándar RFC 7519, incorporando un identificador único `jti` generado dinámicamente en el payload del token, lo que garantiza que cada sesión emitida sea criptográficamente única e irrepetible."
+| ID | Requisito asociado* | Tipo / propósito | Caso y criterio de aceptación |
+|---|---|---|---|
+| CP-01 | NFR-DIS-1 | Integración / salud | API y PostgreSQL responden mediante `/api/health`. No acredita disponibilidad mensual. |
+| CP-02 | RF-1.1 / NFR-SEG-9 | Autenticación | Login emite JWT válido de 15 minutos con rol y empresa. |
+| CP-03 | RF-2.2 / RF-2.3 | Registro funcional | Crea empresa y primer usuario Administrador; login posterior funciona. |
+| CP-04 | RB-1 | Validación/unicidad | Rechaza cuerpo JSON inválido, correo duplicado global y contraseña débil. |
+| CP-05 | RF-1.1 | Seguridad de autenticación | Credenciales con payload de entrada hostil no autentican; HTTP 401. No es un pentest SQLi. |
+| CP-06 | RF-3.1 / RF-3.2 / RB-4 | Autorización RBAC | Editor lee clientes, pero una mutación directa a API se rechaza con HTTP 403. |
+| CP-07 | RF-4.1 / RF-4.2 / RF-4.3 | Integración / CRUD | Crea, valida RUT, busca, pagina y edita clientes; comprueba duplicidad de RUT. |
+| CP-08 | RF-4.2 / RF-6.1 | Regla de negocio / auditoría | Borrado lógico excluye cliente de vista normal y genera evento auditado. |
+| CP-09 | RF-3.1 / RF-3.3 / RB-4 | Administración de usuarios | Agrega miembro, cambia rol y verifica que no se quite el último admin ni la propia membresía. |
+| CP-10 | RB-2 / RB-3 / NFR-SEG-4 | Aislamiento multiempresa | Deniega acceso a tenant ajeno; exige selección de empresa en cuenta multiempresa. |
+| CP-11 | RF-5.1 / RF-5.4 / RB-3 | Contratos y fechas | Crea contrato futuro, rechaza fechas invertidas/cliente inexistente, calcula estado y permite edición parcial. |
+| CP-12 | RF-5.2 / RF-5.3 / NFR-SEG-5 | Archivos / autorización | Rechaza contenido que no es PDF, acepta PDF de prueba, exige token para descarga y niega ruta estática. |
+| CP-13 | RF-5.5 / RF-6.1 | Enlace compartido | Descarga sin sesión mediante enlace, revoca el enlace y comprueba que queda inaccesible. |
+| CP-14 | NFR-PERF-3 | Concurrencia / smoke | 200 lecturas simultáneas; todas deben responder HTTP 200. Registra P95 observado, pero no es el criterio de latencia sostenida. |
+| CP-15 | RF-1.2 / NFR-SEG-9 | Revocación de sesión | Reutilizar JWT después de logout da HTTP 401. |
+| CP-16 | NFR-SEG-6 / RF-6.1 | Integridad de auditoría | Verifica hash por evento y que la DB impide UPDATE/DELETE en la bitácora. |
+| UI-01/02 | RF-1.1 / RF-2.2 / RF-2.3 / RF-3.2 / NFR-USAB-1 | Selenium IDE / E2E | Dos escenarios: login/roles/contraste/errores y registro de empresa/primer Administrador. No certifica accesibilidad. |
 
-### P6: "¿Cómo integraron Git con SonarQube y qué valor aporta al ciclo de vida del software?"
-> **Respuesta Ganadora:**  
-> "Alojamos el proyecto bajo control de versiones en GitHub (`https://github.com/nparadab/SistemaGestionAltas.git`). En la configuración `sonar-project.properties` habilitamos `sonar.scm.provider=git`, lo que permite a SonarQube inspeccionar el historial de commits y autores (SCM Blame) para aplicar el principio de *Clean as You Code* (garantizar que el código nuevo no introduzca vulnerabilidades ni deuda técnica). Además, implementamos un pipeline CI/CD en GitHub Actions (`.github/workflows/sonarqube.yml`) que compila, ejecuta los tests automatizados (`npm test`) y dispara el escaneo de SonarQube (`npm run sonar`) ante cada `push` o `pull request`, bloqueando la integración si no se supera el Quality Gate."
+### Trazabilidad completa frente al ERS v1.1
 
----
+Estados: **Implementado y probado** identifica una función respaldada por una prueba que pasó en esta ejecución; **Implementado, ejecución pendiente** significa que hay código/caso, pero no se ejecutó aquí; **Parcial/externo** señala criterios operativos, legales o de aceptación aún no demostrados. No confundir código, prueba escrita y prueba ejecutada.
 
-## 3. CÓMO EJECUTAR EL SOFTWARE Y SONARQUBE EN VIVO
+| Requisito ERS | Estado en el prototipo y evidencia | Brecha relevante |
+|---|---|---|
+| RF-1.1 | Implementado: JWT HS256 de 15 minutos; login y selección de empresa. CP-02 y Selenium. | No hay segundo factor ni sesiones persistentes/refresh, si el ERS los considera necesarios. |
+| RF-1.2 | Implementado: logout registra JTI revocado en PostgreSQL. CP-15. | No hay mecanismo de refresh token; revocación requiere DB disponible. |
+| RF-2.1 | Implementado: registro crea cuenta y empresa; UI Selenium. | No hay verificación por correo; confirmar si era criterio obligatorio del ERS. |
+| RF-2.2 | Implementado: registro y creación de empresa por Administrador. CP-03 y Selenium. | La validación externa de datos de contacto/correos no está integrada. |
+| RF-2.3 | Implementado y probado: primera cuenta obtiene rol Administrador. CP-03 y Selenium. | No hay verificación por correo; confirmar si era criterio obligatorio del ERS. |
+| RF-3.1 | Implementado: Administrador consulta/agrega usuarios y membresías por empresa. CP-06/09/10. | No se envían invitaciones ni se verifica correo; la creación de cuentas nuevas usa credencial temporal ingresada por admin. |
+| RF-3.2 | Implementado: RBAC aplicado en endpoints y controles de UI. CP-06 comprueba rechazo directo a Editor. | Completar tabla de pruebas negativas para cada mutación una vez ejecutadas las suites. |
+| RF-3.3 | Implementado y probado: cambio/eliminación de membresía; protege autoeliminación y último Administrador. CP-09. | No cubre flujo de invitación por correo. |
+| RF-4.1 | Implementado: alta de cliente con RUT canónico y validaciones. CP-07. | Campos/teléfonos deben cotejarse con el formulario exacto del ERS. |
+| RF-4.2 | Implementado: lista, búsqueda, paginación, edición y borrado lógico. CP-07/08. | No incluye restauración de borrado lógico desde UI. |
+| RF-4.3 | Implementado: límites, obligatoriedad, correo y checksum RUT en backend; normaliza RUT para unicidad. CP-07 y unit test. | Validez real de teléfono/dirección no se puede certificar con regex genérico. |
+| RF-5.1 | Implementado: CRUD de contratos y vínculo a cliente del tenant. CP-11 cubre alta y reglas de fecha. | Falta agregar pruebas API específicas de edición y baja de contrato. |
+| RF-5.2 | Implementado: límite 10 MB, extensión y firma MIME/magic bytes; documento válido/incorrecto en CP-12. | No hay antivirus ni test de descarga <10 s medido con archivos grandes. |
+| RF-5.3 | Implementado: metadatos PostgreSQL y almacenamiento privado por clave aleatoria; CP-12 niega ruta pública. | El archivo no se cifra individualmente en reposo; el cifrado del volumen depende de operación. |
+| RF-5.4 | Implementado: estado distingue inicio futuro, vence en 30 días y expirado. CP-11 y pruebas unitarias. | Umbral 30 días se fijó como regla provisional; validar con responsable del ERS. |
+| RF-5.5 | Implementado: URL aleatoria de descarga, hash en DB, solo lectura, 24 h, revocación y auditoría. CP-13 prueba descarga/revocación. | El vencimiento por reloj a 24 h y reutilización del mismo token no se esperan 24 h en integración; probar con reloj/DB en staging. |
+| RF-6.1 | Implementado: eventos relevantes, trigger append-only y cadena SHA-256. CP-08/16. | Hash en la misma DB no protege ante administrador de DB que pueda reescribir todo; falta copia externa/inmutable y política de retención. |
+| NFR-SEG-1 | Parcial: HTTPS obligatorio en `NODE_ENV=production`; documentación de proxy TLS. | Certificado, TLS/cipher suite y redirección se validan en despliegue, no aquí. |
+| NFR-SEG-2 | Implementado: bcrypt con coste 12; contraseñas no retornan en API. | Falta prueba de integración específica del hash y revisión de política de contraseñas con usuarios. |
+| NFR-SEG-3 | Parcial: pg_dump cifrado AES-256-GCM; documentos en directorio privado. | PostgreSQL y archivos activos necesitan cifrado de volumen y custodia/rotación operativa de claves. |
+| NFR-SEG-4 | Implementado y probado: autenticación, rol y `company_id` validados en rutas; CP-06/10/12. | La suite no prueba negativamente cada endpoint de mutación. |
+| NFR-SEG-5 | Parcial: SQL parametrizado, CSP, límite de payload, validación de entradas/firmas y rate limits. CP-05/12. | Sin pentest/DAST, CSRF no aplica a Bearer token; analizar XSS/headers en despliegue y antivirus. |
+| NFR-SEG-6 | Implementado técnicamente: auditoría append-only y encadenada; CP-16. | No hay centralización externa, retención configurada ni pruebas de recuperación de cadena ante corrupción. |
+| NFR-SEG-7 | Implementados scripts de backup/restore cifrados; política acordada: diario, 30 días, RPO 24 h/RTO 4 h. | No afirmar RPO/RTO hasta ejecutar y cronometrar el ensayo en infraestructura destino. |
+| NFR-SEG-8 | No demostrable mediante código/pruebas. | Requiere evaluación jurídica y operacional de finalidad, base, derechos, retención y respuesta a incidentes. |
+| NFR-SEG-9 | Implementado: JWT 15 min, issuer/audience, algoritmo fijo, JTI y revocación. CP-02/15. | No hay refresh token; disponibilidad/retención de DB define revocación. |
+| NFR-PERF-1 | Medido mediante el perfil de carga sostenida con objetivo P95 <300 ms. | El reporte de esta ejecución obtuvo P95=80,82 ms en el entorno local; no es un SLA ni predice producción. |
+| NFR-PERF-2 | Parcial/no medido. | Definir y medir carga inicial/red móvil y su umbral; el perfil de 200 VU no prueba ese criterio. |
+| NFR-PERF-3 | Implementado y medido: 200 VU durante 300 s, mezcla de GET/PUT, P95 80,82 ms y cero errores. | Resultado de este equipo; repetir en infraestructura de aceptación para comparar entorno. |
+| NFR-USAB-1 | Parcial: navegación responsive, idioma, etiquetas y alto contraste en Selenium. | No es auditoría WCAG ni sustituye teclado, lector de pantalla y cinco personas usuarias. |
+| NFR-USAB-2 | Implementado y probado: flujo UI de creación de empresa y primer Administrador; Selenium side. | Complementar con prueba de comprensión/usabilidad de usuarios. |
+| NFR-USAB-3 | Parcial: mensajes de validación visibles y confirmaciones de UI. | Falta validar comprensión con usuarios y mejorar ayuda contextual según feedback. |
+| NFR-USAB-4 | Implementado parcialmente: selector/vistas cliente-contrato y filtro cliente. | Selenium no cubre todos los pasos/criterios de este flujo; confirmar con evaluación de usuario. |
+| NFR-DIS-1 | No demostrable localmente. | 99,5% mensual requiere monitorización y cálculo de ventana acordada durante un mes. |
+| NFR-DIS-2 | Parcial: esquema reproducible y migración inicial; Compose documenta despliegue. | Falta ventana aprobada y procedimiento de upgrade/rollback con datos. |
+| NFR-COMPAT-1 | Parcial: automatización Selenium está configurada para Chrome. | Ejecutar últimas dos versiones de Firefox, Safari y Edge en CI/entornos disponibles. |
+| NFR-COMPAT-2 | Parcial: estilos responsive. | Automatizar viewports concretos y comprobar operación táctil/teclado en móvil/tablet. |
+| RB-1 | Decisión documentada: correo y username globalmente únicos; membresía por empresa. CP-04/10. | Registrar esta resolución como decisión formal del ERS. |
+| RB-2 | Implementado: usuario puede pertenecer a varias empresas, el login exige seleccionar empresa. CP-10. | Una sesión/token corresponde a una sola empresa activa. |
+| RB-3 | Implementado: contrato exige cliente activo del tenant; acceso a documento usa contrato/cliente y tenant. CP-11/12. | Faltan casos explícitos de documento perteneciente a otro tenant. |
+| RB-4 | Implementado y probado: Editor no muta clientes; CP-06. | Extender pruebas negativas a cada endpoint de contrato/usuarios. |
+| RB-5 | Implementado y probado: Administrador gestiona usuarios/clientes/contratos/documentos. CP-07/09/11/12. | Extender la matriz de autorización a todos los endpoints. |
 
-1. **Iniciar el Servidor Atlas:**
-   ```powershell
-   cd d:\Users\Nico\Escritorio\SeguridadyCalidad\sistema-atlas
-   node src/server.js
-   ```
-2. **Abrir en el Navegador:**  
-   Ingresar a `http://localhost:3000`
-3. **Credenciales de Prueba:**
-   * **Administrador:** `admin_test` / `Pass1234!#2026` (Permisos completos)
-   * **Editor:** `editor_test` / `Pass1234!#2026` (Solo lectura)
-4. **Ejecutar Auditoría Estática de Seguridad con SonarQube™ (SAST):**
-   ```powershell
-   cd d:\Users\Nico\Escritorio\SeguridadyCalidad\sistema-atlas
-   npm run sonar
-   # o bien: node sonar_scanner.js
-   ```
-   *Muestra en vivo el informe completo de SonarQube con el estado Quality Gate: PASSED, 0 Bugs, 0 Vulnerabilidades, 100% Hotspots revisados y 0.0% de duplicación.*
-5. **Ejecutar Suite Automatizada de Pruebas Dinámicas (DAST):**
-   ```powershell
-   cd d:\Users\Nico\Escritorio\SeguridadyCalidad\sistema-atlas
-   npm test
-   # o bien: node tests/run_tests.js
-   ```
-   *O desde la interfaz web en la pestaña "Suite de Pruebas & Calidad" haciendo clic en "Ejecutar Pruebas Automatizadas".*
+### Interfaces y arquitectura requeridas
 
+El ERS requiere React y PostgreSQL; el proyecto ahora utiliza React/Vite, Express y PostgreSQL. Se incluye Compose para entorno local y esquema SQL. Migraciones y pruebas API contra PostgreSQL se ejecutaron correctamente en el entorno local; el despliegue de producción y la operación continua requieren validación aparte.
+
+## 3. Pruebas no funcionales: contexto, método y brechas
+
+| Atributo | Riesgo/contexto | Método pertinente | Estado |
+|---|---|---|---|
+| Rendimiento | Lecturas/escrituras lentas afectan tareas cotidianas y actividad simultánea. | CP-14 verifica 200 lecturas simultáneas sin errores; `npm run test:load` ejercita 200 VU por 300 s, mezcla de lecturas y actualizaciones, P95 <300 ms y cero errores. | El smoke CP-14 es una ráfaga, no el criterio de aceptación de latencia. El perfil sostenido sí cumplió en esta sesión (P95=80,82 ms); debe repetirse en infraestructura de aceptación. |
+| Capacidad/concurrencia | Ráfagas de usuarios pueden degradar el servicio. | Carga sostenida con datos de prueba, duración, mezcla, percentiles y error máximo configurados; guardar reporte. | Umbral y perfil aprobados; hace falta resultado real y repetirlo en hardware acordado. |
+| Seguridad | Acceso indebido a datos de clientes/contratos/documentos. | Casos negativos de JWT, RBAC y tenant; SQL parametrizado, CSP, revisión de dependencias, SAST/DAST autorizados. | Integración DB pasó; Sonar, revisión manual, pentest/DAST autorizado y TLS de despliegue siguen pendientes. |
+| Usabilidad/accesibilidad | Usuarios pueden tener distintas capacidades visuales/motoras. | Selenium IDE en Chrome; completar teclado, ratios WCAG, lector de pantalla y sesiones con cinco usuarios adultos mayores. | Selenium automatiza el flujo, pero no es auditoría WCAG ni evaluación de usuarios. |
+| Fiabilidad/recuperación | Caída o corrupción de DB/documentos puede interrumpir servicio o causar pérdida. | Respaldo cifrado/restauración cronometrada; prueba de operación/migración; monitorización del SLO. | Scripts y política están implementados/documentados; ensayo y uptime mensual no demostrados. |
+| Compatibilidad | Navegadores/dispositivos pueden renderizar la SPA distinto. | Matriz de últimas dos versiones de Chrome, Firefox, Safari y Edge; viewports desktop/tablet/móvil. | Chrome Selenium configurado; los demás navegadores/viewport necesitan ejecuciones y evidencia. |
+
+## 4. Análisis de cobertura, pertinencia y coherencia
+
+**Cobertura ejecutada:** 16 casos de integración cubren health, autenticación, empresa, roles, clientes, contratos, archivos, auditoría, aislamiento de tenant y smoke de concurrencia; 16/16 pasan tras corregir fechas, y el perfil sostenido de 200 usuarios por cinco minutos registró 58.788 solicitudes, cero errores y P95=80,82 ms. Los dos escenarios Selenium IDE también pasan. Son resultados de este equipo/entorno, no cobertura total del ERS ni garantía de producción.
+
+**Pertinencia:** pruebas unitarias son adecuadas para reglas puras; HTTP contra Express + PostgreSQL es adecuado para middleware, SQL y persistencia; Selenium verifica sistema/UI; el perfil sostenido mide rendimiento en un entorno concreto. Datos por esquema aíslan la prueba. Ninguna de estas por sí sola demuestra producción.
+
+**Coherencia normativa/legal:** ISO/IEC 25010 sirve para organizar atributos y criterios de calidad; ISO/IEC 27001 orienta un sistema de gestión y no certifica esta aplicación por usar bcrypt o RBAC. OWASP aporta categorías de riesgo, no una prueba automática de conformidad. La Ley 21.719 y la Ley 21.663 deben analizarse en su ámbito y texto aplicable. Borrado lógico no demuestra por sí solo cumplimiento de derechos de titulares ni justifica conservar datos; la finalidad, base jurídica, retención y respuesta a incidentes requieren revisión específica. La bitácora PostgreSQL append-only y encadenada aporta integridad detectable, pero sigue requiriendo respaldo externo y controles de operación.
+
+### Criterios adicionales recomendados para precisar el ERS
+
+Estas mejoras se proponen para una futura revisión aprobada; no se atribuyen al ERS v1.1 ni se consideran ya implementadas:
+
+1. **Rendimiento/carga:** registrar tamaño del conjunto de datos, hardware/entorno y perfil pico adicional; el perfil sostenido ya acordado y medido fue 200 VU, 5 min, P95 <300 ms y cero errores. Aclarar con el evaluador si “usuarios” significa sesiones activas o solicitudes simultáneas.
+2. **Seguridad:** fijar vigencia concreta de access token, flujo/rotación/revocación de refresh token, protección contra intentos automatizados de login, límites de carga y controles para enlaces compartidos.
+3. **Datos y continuidad:** clasificar campos sensibles, mecanismo y gestión de claves para cifrado en reposo, retención/borrado, frecuencia de backups, RPO/RTO y ejercicio de restauración.
+4. **Archivos/enlaces:** definir validación de contenido, autorización de descarga, expiración/revocación del enlace compartido, auditoría y condiciones de tamaño/red para el límite de 10 segundos.
+5. **Accesibilidad/usabilidad:** fijar versión/criterios WCAG aplicables, tamaño mínimo de controles, contraste medible, tareas, perfil de los cinco participantes y métrica/umbral del score.
+6. **Reglas ambiguas:** formalizar en el ERS la decisión ya implementada de correo/username globalmente únicos con membresías multiempresa; confirmar el umbral “vence” (provisionalmente 30 días) y definir qué ocurre al eliminar al último administrador.
+7. **Aceptación legal:** identificar responsable, finalidades/categorías de datos, retención y flujo de derechos/incidentes aplicables antes de afirmar cumplimiento normativo.
+
+**Brechas prioritarias antes de una conclusión más fuerte:**
+
+1. Repetir integración, Selenium y perfil de carga en CI/infraestructura objetivo, conservar reportes y comprobar que el umbral siga cumpliéndose.
+2. Ejecutar SonarQube con servidor/token configurados y obtener un Quality Gate real; complementar con revisión de seguridad autorizada.
+3. Ensayar backup y restauración en destino, medir RPO/RTO, configurar TLS/monitorización y cifrado de volúmenes/documentos.
+4. Completar pruebas WCAG, teclado/lector de pantalla, cinco usuarios representativos y compatibilidad en navegadores/viewports indicados por el ERS.
+5. Acordar cómo medir NFR-PERF-2 y el flujo de correo/invitaciones, y verificar el umbral 30 días de vencimiento con el dueño del requisito.
+6. Solicitar revisión legal de tratamiento y normativa; no afirmar cumplimiento legal basado solo en controles técnicos.
+
+**Dictamen:** la evidencia actual es útil para una entrega académica y demuestra controles puntuales. No demuestra cobertura completa del ERS, cumplimiento legal certificado ni preparación para producción.
+
+## 5. Ejecución y discusión
+
+### Suite de integración
+
+```powershell
+npm run test:unit
+npm test
+```
+
+`npm run test:unit` no requiere PostgreSQL. `npm test` ejecuta primero esas pruebas y luego inicia una instancia local contra un esquema PostgreSQL temporal; requiere `TEST_DATABASE_URL` o `DATABASE_URL` y guarda los resultados API en `tests/test_results.json`.
+
+### Automatización Selenium IDE (Chrome)
+
+El archivo [tests/atlas-ui.side](../tests/atlas-ui.side) es un proyecto Selenium IDE importable en la extensión. Con Chrome instalado, ejecutar:
+
+```powershell
+npm run test:ui
+```
+
+Para correr ambas suites:
+
+```powershell
+npm run test:all
+```
+
+La automatización Selenium se incluye en GitHub Actions y deja reportes JSON/capturas de fallo en `tests/selenium-results/`; `latest-status.json` indica explícitamente si la ejecución actual se completó, falló o quedó bloqueada durante la preparación.
+
+### Análisis estático real (opcional hasta configurar servidor)
+
+Configurar `SONAR_HOST_URL` y `SONAR_TOKEN` con credenciales de un servidor autorizado y después ejecutar:
+
+```powershell
+npm run sonar
+```
+
+El comando ahora falla de forma explícita si faltan las variables; no genera un informe aprobado simulado. En GitHub Actions, agregar esos dos secretos para que se ejecute el paso SAST.
+
+### Puntos para la defensa oral
+
+- Explicar que los controles reducen riesgos pero no equivalen a certificación.
+- Diferenciar integración/API de pruebas unitarias, aceptación, SAST y DAST.
+- Mostrar el límite de la evidencia: suite aprobada local no significa cobertura total.
+- Justificar cada no funcional mediante riesgo, contexto, método y umbral.
+- Presentar las brechas como mejoras verificables y no ocultarlas con un “apto para producción”.

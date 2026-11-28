@@ -1,0 +1,83 @@
+{
+  "id": "atlas-ui-acceptance",
+  "version": "2.0",
+  "name": "Atlas — Selenium IDE UI acceptance tests",
+  "url": "http://localhost:3000",
+  "tests": [
+    {
+      "id": "atlas-ui-regression",
+      "name": "Atlas UI: login, roles, contraste, lista de clientes y credenciales inválidas",
+      "commands": [
+        { "id": "open", "command": "open", "target": "/", "value": "" },
+        { "id": "document-lang", "command": "storeAttribute", "target": "css=html@lang", "value": "documentLanguage" },
+        { "id": "document-lang-assert", "command": "assert", "target": "documentLanguage", "value": "es" },
+        { "id": "username-label", "command": "assertElementPresent", "target": "css=label[for='input-username']", "value": "" },
+        { "id": "username-admin", "command": "type", "target": "id=input-username", "value": "admin_test" },
+        { "id": "password-admin", "command": "type", "target": "id=input-password", "value": "Pass1234!#2026" },
+        { "id": "login-admin", "command": "click", "target": "css=#form-login button[type='submit']", "value": "" },
+        { "id": "admin-app-visible", "command": "waitForElementVisible", "target": "id=app-section", "value": "" },
+        { "id": "admin-role", "command": "assertText", "target": "id=badge-role", "value": "Administrador" },
+        { "id": "admin-client-row", "command": "waitForElementPresent", "target": "css=#tbody-clients tr", "value": "" },
+        { "id": "contrast-on", "command": "click", "target": "id=btn-toggle-contrast", "value": "" },
+        { "id": "contrast-on-store", "command": "storeAttribute", "target": "css=body@data-high-contrast", "value": "contrastEnabled" },
+        { "id": "contrast-on-assert", "command": "assert", "target": "contrastEnabled", "value": "true" },
+        { "id": "contrast-off", "command": "click", "target": "id=btn-toggle-contrast", "value": "" },
+        { "id": "admin-logout", "command": "click", "target": "id=btn-logout", "value": "" },
+        { "id": "admin-login-visible", "command": "waitForElementVisible", "target": "id=login-section", "value": "" },
+        { "id": "clear-admin-username", "command": "sendKeys", "target": "id=input-username", "value": "\uE009a" },
+        { "id": "username-editor", "command": "type", "target": "id=input-username", "value": "editor_test" },
+        { "id": "clear-admin-password", "command": "sendKeys", "target": "id=input-password", "value": "\uE009a" },
+        { "id": "password-editor", "command": "type", "target": "id=input-password", "value": "Pass1234!#2026" },
+        { "id": "login-editor", "command": "click", "target": "css=#form-login button[type='submit']", "value": "" },
+        { "id": "editor-app-visible", "command": "waitForElementVisible", "target": "id=app-section", "value": "" },
+        { "id": "editor-role", "command": "assertText", "target": "id=badge-role", "value": "Editor" },
+        { "id": "editor-client-row", "command": "waitForElementPresent", "target": "css=#tbody-clients tr", "value": "" },
+        { "id": "editor-client-create-disabled", "command": "assertElementPresent", "target": "css=#btn-new-client:disabled", "value": "" },
+        { "id": "editor-open-contracts", "command": "click", "target": "xpath=//button[@role='tab' and normalize-space()='Contratos']", "value": "" },
+        { "id": "editor-contract-create-disabled", "command": "assertElementPresent", "target": "css=#btn-new-contract:disabled", "value": "" },
+        { "id": "editor-edit-disabled", "command": "assertElementNotPresent", "target": "xpath=//tbody[@id='tbody-clients']//button[normalize-space()='Editar']", "value": "" },
+        { "id": "editor-logout", "command": "click", "target": "id=btn-logout", "value": "" },
+        { "id": "editor-login-visible", "command": "waitForElementVisible", "target": "id=login-section", "value": "" },
+        { "id": "clear-editor-username", "command": "sendKeys", "target": "id=input-username", "value": "\uE009a" },
+        { "id": "username-invalid", "command": "type", "target": "id=input-username", "value": "usuario_inexistente" },
+        { "id": "clear-editor-password", "command": "sendKeys", "target": "id=input-password", "value": "\uE009a" },
+        { "id": "password-invalid", "command": "type", "target": "id=input-password", "value": "NoEsLaClave123!" },
+        { "id": "login-invalid", "command": "click", "target": "css=#form-login button[type='submit']", "value": "" },
+        { "id": "login-error-visible", "command": "waitForElementVisible", "target": "id=login-alert", "value": "" },
+        { "id": "app-remains-closed", "command": "assertElementNotPresent", "target": "id=app-section", "value": "" }
+      ]
+    },
+    {
+      "id": "atlas-company-registration",
+      "name": "Atlas UI: registro crea empresa y primer administrador",
+      "commands": [
+        { "id": "register-open", "command": "open", "target": "/", "value": "" },
+        { "id": "register-toggle", "command": "click", "target": "id=btn-toggle-register", "value": "" },
+        { "id": "register-username", "command": "type", "target": "id=register-username", "value": "selenium_admin" },
+        { "id": "register-email", "command": "type", "target": "id=register-email", "value": "selenium-admin@example.test" },
+        { "id": "register-password", "command": "type", "target": "id=register-password", "value": "SeleniumPass!2026" },
+        { "id": "register-company-name", "command": "type", "target": "id=register-company-name", "value": "Empresa Selenium" },
+        { "id": "register-company-address", "command": "type", "target": "id=register-company-address", "value": "Calle de prueba 123" },
+        { "id": "register-company-phone", "command": "type", "target": "id=register-company-phone", "value": "+56912345678" },
+        { "id": "register-company-email", "command": "type", "target": "id=register-company-email", "value": "empresa-selenium@example.test" },
+        { "id": "register-submit", "command": "click", "target": "css=#form-register button[type='submit']", "value": "" },
+        { "id": "registered-app-visible", "command": "waitForElementVisible", "target": "id=app-section", "value": "" },
+        { "id": "registered-role", "command": "assertText", "target": "id=badge-role", "value": "Administrador" },
+        { "id": "registered-logout", "command": "click", "target": "id=btn-logout", "value": "" },
+        { "id": "registered-login-visible", "command": "waitForElementVisible", "target": "id=login-section", "value": "" }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "atlas-ui-suite",
+      "name": "Atlas UI regression",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": ["atlas-ui-regression", "atlas-company-registration"]
+    }
+  ],
+  "urls": ["http://localhost:3000"],
+  "plugins": []
+}
