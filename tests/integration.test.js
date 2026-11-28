@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
+const test = require('node:test');
 const { createDatabaseFixture } = require('./database-fixture');
 
 const results = [];
@@ -31,23 +32,26 @@ async function request(url, { token, method = 'GET', body, headers = {} } = {}) 
 }
 
 async function testCase(id, requirement, name, run) {
-    const start = performance.now();
-    try {
-        const evidence = await run();
-        results.push({
-            id, requirement, tipo: 'Integración / API', nombre: name, resultado: 'PASÓ',
-            http_status: evidence.http_status ?? null,
-            latencia_ms: Number((performance.now() - start).toFixed(2)),
-            evidencia: evidence.details
-        });
-    } catch (error) {
-        results.push({
-            id, requirement, tipo: 'Integración / API', nombre: name, resultado: 'FALLÓ',
-            http_status: error.status ?? null,
-            latencia_ms: Number((performance.now() - start).toFixed(2)),
-            evidencia: error.message
-        });
-    }
+    await test(`${id}: ${name}`, async () => {
+        const start = performance.now();
+        try {
+            const evidence = await run();
+            results.push({
+                id, requirement, tipo: 'Integración / API', nombre: name, resultado: 'PASÓ',
+                http_status: evidence.http_status ?? null,
+                latencia_ms: Number((performance.now() - start).toFixed(2)),
+                evidencia: evidence.details
+            });
+        } catch (error) {
+            results.push({
+                id, requirement, tipo: 'Integración / API', nombre: name, resultado: 'FALLÓ',
+                http_status: error.status ?? null,
+                latencia_ms: Number((performance.now() - start).toFixed(2)),
+                evidencia: error.message
+            });
+            throw error;
+        }
+    });
 }
 
 function expectStatus(response, expected) {

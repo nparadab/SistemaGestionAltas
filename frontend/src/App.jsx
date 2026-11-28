@@ -371,10 +371,10 @@ export default function App() {
           <h2 id="login-title">Iniciar sesión</h2>
           {alert && <p id="login-alert" className="alert error" role="alert">{alert}</p>}
           {pendingLogin && alert.includes('más de una empresa') && (
-            <form onSubmit={event => {
+            <form onSubmit={async event => {
               event.preventDefault();
               const selected = new FormData(event.currentTarget).get('company_id');
-              login(pendingLogin, selected);
+              await login(pendingLogin, selected);
             }}>
               <label htmlFor="company-choice">Empresa</label>
               <select id="company-choice" name="company_id" required>

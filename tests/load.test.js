@@ -1,9 +1,11 @@
 require('dotenv').config();
 
 const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
+const test = require('node:test');
 const jwt = require('jsonwebtoken');
 const { validRut } = require('../src/domain');
 const { createDatabaseFixture } = require('./database-fixture');
@@ -11,6 +13,12 @@ const { createDatabaseFixture } = require('./database-fixture');
 const vus = Number.parseInt(process.env.LOAD_VUS || '200', 10);
 const durationSeconds = Number.parseInt(process.env.LOAD_DURATION_SECONDS || '300', 10);
 const thresholdMs = Number.parseInt(process.env.LOAD_P95_MS || '300', 10);
+
+function validateProfile(profile) {
+    if (profile.vus !== 200 || profile.durationSeconds !== 300 || profile.thresholdMs !== 300) {
+        throw new Error('El perfil aceptado es 200 VU, 300 segundos y P95 <300 ms; no cambies estos valores en la evidencia oficial.');
+    }
+}
 
 function rutFor(value) {
     const body = String(10000000 + value);
@@ -27,10 +35,18 @@ function rutFor(value) {
     return rut;
 }
 
+test('load profile enforces the approved user, duration, and latency thresholds', () => {
+    assert.doesNotThrow(() => validateProfile({ vus: 200, durationSeconds: 300, thresholdMs: 300 }));
+    assert.throws(() => validateProfile({ vus: 199, durationSeconds: 300, thresholdMs: 300 }), /El perfil aceptado/);
+});
+
+test('load profile generates valid Chilean RUTs for synthetic clients', () => {
+    assert.equal(validRut(rutFor(1)), true);
+    assert.equal(validRut(rutFor(200)), true);
+});
+
 async function main() {
-    if (vus !== 200 || durationSeconds !== 300 || thresholdMs !== 300) {
-        throw new Error('El perfil aceptado es 200 VU, 300 segundos y P95 <300 ms; no cambies estos valores en la evidencia oficial.');
-    }
+    validateProfile({ vus, durationSeconds, thresholdMs });
     process.env.API_RATE_LIMIT_MAX = '1000000';
     const fixture = await createDatabaseFixture();
     const server = await new Promise((resolve, reject) => {
