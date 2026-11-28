@@ -10,13 +10,15 @@ jobs:
   security-and-quality-gate:
     name: Integration tests and optional SonarQube SAST
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_DB: atlas
           POSTGRES_USER: atlas_admin
-          POSTGRES_PASSWORD: ${{ github.run_id }}
+          POSTGRES_PASSWORD: ${{ github.token }}
         ports:
           - 5432:5432
         options: >-
@@ -27,7 +29,6 @@ jobs:
     env:
       SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      DATABASE_URL: postgres://atlas_admin:${{ github.run_id }}@127.0.0.1:5432/atlas
 
     steps:
       - name: Checkout Source Code (Git SCM History)
@@ -45,9 +46,13 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Execute unit and PostgreSQL integration tests
+        env:
+          DATABASE_URL: postgres://atlas_admin:${{ github.token }}@127.0.0.1:5432/atlas
         run: npm test
 
       - name: Execute React UI tests with Selenium IDE
+        env:
+          DATABASE_URL: postgres://atlas_admin:${{ github.token }}@127.0.0.1:5432/atlas
         run: npm run test:ui
 
       - name: Upload automated test evidence

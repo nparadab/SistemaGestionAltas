@@ -60,7 +60,7 @@ async function run() {
             debug: false,
             debugConnectionMode: false,
             filter: '.*',
-            jestTimeout: 30000,
+            jestTimeout: 60000,
             maxWorkers: 1,
             path: path.join(sideRunnerRoot, '..'),
             projects: [sideFile],

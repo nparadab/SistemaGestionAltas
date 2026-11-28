@@ -8,13 +8,15 @@ on:
 jobs:
   load-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_DB: atlas
           POSTGRES_USER: atlas_admin
-          POSTGRES_PASSWORD: ${{ github.run_id }}
+          POSTGRES_PASSWORD: ${{ github.token }}
         ports:
           - 5432:5432
         options: >-
@@ -22,8 +24,6 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-    env:
-      DATABASE_URL: postgres://atlas_admin:${{ github.run_id }}@127.0.0.1:5432/atlas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +32,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Run 200-user, five-minute profile
+        env:
+          DATABASE_URL: postgres://atlas_admin:${{ github.token }}@127.0.0.1:5432/atlas
         run: npm run test:load
       - uses: actions/upload-artifact@v4
         if: always()

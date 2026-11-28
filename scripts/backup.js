@@ -6,6 +6,7 @@ const { spawn } = require('node:child_process');
 const { createWriteStream, createReadStream } = require('node:fs');
 const { databaseSettings } = require('./postgres-connection');
 const { encryptToFile, parseKey } = require('./backup-crypto');
+const { resolvePostgresTool, trustedChildPath } = require('./postgres-tools');
 
 async function main() {
     const settings = databaseSettings(process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL || '');
@@ -14,11 +15,15 @@ async function main() {
     await fs.mkdir(backupDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
     const file = path.join(backupDir, `atlas-${stamp}.dump.enc`);
-    const child = spawn('pg_dump', [
+    const child = spawn(resolvePostgresTool('pg_dump'), [
         '--format=custom', '--no-owner', '--host', settings.host, '--port', settings.port,
         '--username', settings.user, '--dbname', settings.database
     ], {
-        env: { ...process.env, PGPASSWORD: settings.password },
+        env: {
+            SystemRoot: process.env.SystemRoot,
+            PATH: trustedChildPath(),
+            PGPASSWORD: settings.password
+        },
         stdio: ['ignore', 'pipe', 'inherit'],
         windowsHide: true
     });

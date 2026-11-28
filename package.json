@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "test:unit": "node --test tests/domain.test.js tests/backup-crypto.test.js",
+    "test:unit": "node --test tests/domain.test.js tests/backup-crypto.test.js tests/postgres-tools.test.js",
     "test": "npm run test:unit && node tests/integration.test.js",
     "pretest:ui": "npm run build",
     "test:ui": "node tests/run_selenium.js",

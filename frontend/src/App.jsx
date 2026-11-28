@@ -37,10 +37,8 @@ function apiUrl(path) {
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem('atlas_token') || '');
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('atlas_user') || 'null'); } catch { return null; }
-  });
+  const [token, setToken] = useState('');
+  const [user, setUser] = useState(null);
   const [companies, setCompanies] = useState([]);
   const [pendingLogin, setPendingLogin] = useState(null);
   const [alert, setAlert] = useState('');
@@ -132,8 +130,6 @@ export default function App() {
       setToken(result.token);
       setUser(result.user);
       setCompanies(result.companies);
-      sessionStorage.setItem('atlas_token', result.token);
-      sessionStorage.setItem('atlas_user', JSON.stringify(result.user));
       setPendingLogin(null);
       setActiveTab('clients');
       setAlert('');
@@ -184,8 +180,6 @@ export default function App() {
     } catch (error) {
       logoutWarning = `La sesión local se cerró, pero el servidor no confirmó la revocación: ${errorText(error)}`;
     }
-    sessionStorage.removeItem('atlas_token');
-    sessionStorage.removeItem('atlas_user');
     setToken('');
     setUser(null);
     setClients([]);

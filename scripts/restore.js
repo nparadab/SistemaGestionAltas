@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { databaseSettings } = require('./postgres-connection');
 const { decryptToStream, parseKey } = require('./backup-crypto');
+const { resolvePostgresTool, trustedChildPath } = require('./postgres-tools');
 
 async function main() {
     if (process.env.CONFIRM_DATABASE_RESTORE !== 'YES') {
@@ -20,11 +21,15 @@ async function main() {
     if (!fileInfo.isFile() || fileInfo.isSymbolicLink()) throw new Error('El respaldo debe ser un archivo regular');
     const key = parseKey(process.env.BACKUP_ENCRYPTION_KEY);
     const settings = databaseSettings(process.env.MIGRATION_DATABASE_URL || '');
-    const child = spawn('pg_restore', [
+    const child = spawn(resolvePostgresTool('pg_restore'), [
         '--clean', '--if-exists', '--no-owner', '--host', settings.host, '--port', settings.port,
         '--username', settings.user, '--dbname', settings.database, '-'
     ], {
-        env: { ...process.env, PGPASSWORD: settings.password },
+        env: {
+            SystemRoot: process.env.SystemRoot,
+            PATH: trustedChildPath(),
+            PGPASSWORD: settings.password
+        },
         stdio: ['pipe', 'inherit', 'inherit'],
         windowsHide: true
     });

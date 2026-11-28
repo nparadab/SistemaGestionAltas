@@ -9,6 +9,7 @@ RUN npm run build
 FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+RUN apk add --no-cache postgresql-client
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY src ./src
