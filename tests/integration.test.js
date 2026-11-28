@@ -36,6 +36,7 @@ async function testCase(id, requirement, name, run) {
         const start = performance.now();
         try {
             const evidence = await run();
+            assert.ok(evidence && typeof evidence === 'object', 'El caso debe producir evidencia de validación');
             results.push({
                 id, requirement, tipo: 'Integración / API', nombre: name, resultado: 'PASÓ',
                 http_status: evidence.http_status ?? null,
